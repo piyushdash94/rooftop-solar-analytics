@@ -21,7 +21,7 @@ def test_twelve_complete_cities(R):
 
 
 def test_bhubaneswar_matches_the_bill_calibrated_article(R):
-    """A fresh download run through the same model must land on the article's typical year."""
+    """Run with the inputs it was frozen with, the page lands on that date's typical year."""
     assert float(R["facts"]["art_diff"]) < 1.0
 
 

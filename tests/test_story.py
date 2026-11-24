@@ -108,24 +108,30 @@ def test_white_roof_heat_bounds(B):
 
 
 def test_preregistered_winter_test_is_frozen(B):
-    """Registered 2026-11-08, amended once on 2026-11-18 (corrected billing dates), before any
-    winter bill. Both the original and the amended rule must stay fixed as winter bills arrive."""
+    """Registered 2026-11-08, amended 2026-11-18 (billing dates) and 2026-11-24 (9 Feb start,
+    sunlit-hours temperature), both before any winter bill. All three versions stay fixed."""
     from solar_analytics import story
-    frozen = (story.ETA_FROZEN, story.EXP_N, story.DUST_RAIN_MM, story.WINTER, story.AMEND_DATE)
-    assert frozen == (0.9186, 9, 5.0, [11, 12, 1, 2], "2026-11-18")
+    frozen = (story.ETA_FROZEN, story.EXP_N, story.DUST_RAIN_MM, story.WINTER,
+              story.AMEND_DATE, story.AMEND2_DATE)
+    assert frozen == (0.9289, 9, 5.0, [11, 12, 1, 2], "2026-11-18", "2026-11-24")
     o = story.PREREG_ORIGINAL
     assert (o["eta"], o["pdj_dust"], o["pdj_kt"], o["pdj_tcell"]) == (0.9132, -7.2, -2.2, 5.0)
     assert (o["dust_below"], o["heat_above"]) == (-4.7, 1.4)
+    a = story.PREREG_AMEND1
+    got = (a["eta"], a["pdj_dust"], a["pdj_kt"], a["pdj_tcell"], a["heat_above"])
+    assert got == (0.9186, -0.8, -2.6, 3.2, 1.2)
     f = B["facts"]
-    assert (f["pdj_dust"], f["pdj_kt"], f["pdj_tcell"]) == ("−0.8", "−2.6", "+3.2")
-    assert f["b_heat"] == "+1.2"
+    assert (f["pdj_dust"], f["pdj_kt"], f["pdj_tcell"]) == ("+1.1", "−1.4", "+1.4")
+    assert float(f["spread2"]) < float(f["band2"])   # the reason no verdict is attempted
 
 
 def test_dust_is_weakest_once_sky_is_held_fixed(B):
-    """Discovery-set result: the three proxies are collinear, and dust fades first."""
+    """Discovery-set result: the three proxies are collinear, and dust fades first. With the
+    9 Feb start and sunlit-hours temperature dust carries no signal at all (rho about 0)."""
     p = B["experiment"]["partial"]
     assert abs(p["dust_given_sky"]) < abs(p["sky_given_dust"])
-    assert all(t["rho"] < 0 for t in B["experiment"]["tests"].values())
+    t = B["experiment"]["tests"]
+    assert abs(t["dust"]["rho"]) < min(abs(t["tcell"]["rho"]), abs(t["kt"]["rho"]))
 
 
 def test_daily_export_corroborates_the_daily_generation_model(B):
@@ -137,10 +143,13 @@ def test_daily_export_corroborates_the_daily_generation_model(B):
     assert 0.3 < c["physics"]["beta"] < 1.0   # attenuated, as the article says
 
 
-def test_daytime_air_temperature_changes_no_conclusion(B):
-    """The heat derate uses the 24-hour mean air temperature. Daytime air makes losses larger,
-    but no residual moves more than two points and May stays the only clear shortfall."""
+def test_sunlit_hours_temperature_is_warmer_and_changes_no_conclusion(B):
+    """The heat derate uses sunlit-hours air temperature (since 24 Nov). It is warmer than the
+    24-hour mean, most of all in the dry months, so heat losses are larger; but no residual moves
+    more than two points and May stays the only clear shortfall either way."""
     t = B["daytime_air"]
-    assert t["loss_day"][4] > t["loss_now"][4]
+    assert t["gap"][3] > 4 and t["gap"][8] < 3
+    assert t["loss_model"][4] > t["loss_24h"][4]
     assert t["shift_max"] < 2.0
-    assert t["may_day"] < -8
+    r = {m["month"]: m["resid"] for m in B["monthly"]}
+    assert r["May"] < -8 and t["may_24h"] < -8

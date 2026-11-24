@@ -13,21 +13,24 @@ electricity bills, the utility's daily meter data, and NASA satellite weather.
 [full technical version (archived)](https://piyushdash94.github.io/rooftop-solar-analytics/archive/) ·
 [same roof, twelve cities](https://piyushdash94.github.io/rooftop-solar-analytics/cities/)
 
-## What it shows (to 20 November 2026)
+## What it shows (to 24 November 2026)
 
 - **Made 3,181 kWh** in its first nine bills and took **₹19,926** off them. The sun paid for
   46% of what the house used: 26% used directly, 20% as export credits.
-- **Sunlight explains 93%** of month-to-month output. A physics model (sunlight on the tilted
-  panels, a heat loss, one fitted efficiency) forecasts it well: October came in at 384 kWh
-  against 389 forecast before the bill, and over 26 days of daily solar-meter readings the
-  model's total was within 1%.
-- **A typical year should give about 4,540 kWh** (4,280–4,670 across ten years of weather).
+- **Sunlight explains 91%** of month-to-month output. A physics model (sunlight on the tilted
+  panels, a heat loss from the air temperature during generating hours, one fitted efficiency)
+  forecasts it well: October came in at 384 kWh against 389 forecast before the bill, and over
+  26 days of daily solar-meter readings the model's total was within about 1%.
+- **A typical year should give about 4,540 kWh** (4,270–4,660 across ten years of weather).
+- **Peak sun hours** run from about 3.7 a day in December to 6 in April–May; July and August
+  2026 were about a fifth darker than usual.
 - **Bills rose because the house used more**, mostly air conditioning: use is flat at about
   19 kWh a day until the daily mean temperature passes ~25.5 °C, then rises 2.2 kWh per degree.
-- **Only May fell clearly short** (−9% against the weather). Heat or dust; a test registered
-  before winter will check.
+- **Only May fell clearly short** (−8.6% against NASA's weather). Heat or dust, and a second
+  weather source (ECMWF ERA5) makes May look normal, so it is not settled.
 - **The bills print the wrong reading dates.** The daily portal data matches every bill to
-  0.01 kWh only on corrected dates (March covered 29 days, not 31).
+  0.01 kWh only on corrected dates (March covered 29 days, not 31). The panels went live on
+  9 February, a day after the first meter reading.
 
 ## How the repo works
 
@@ -68,7 +71,7 @@ src/solar_analytics/     analysis: loaders, physics model, story.compute() (all 
 scripts/update_data.py   the monthly rebuild
 app/streamlit_app.py     interactive explorer (streamlit run app/streamlit_app.py)
 article/archive/         the archived article as Markdown, PDF and figures
-tests/                   39 tests: bill reconciliation, model conclusions, page/data in step
+tests/                   41 tests: bill reconciliation, model conclusions, page/data in step
 ```
 
 ## Run it
@@ -83,7 +86,8 @@ cd site && python -m http.server   # open http://localhost:8000
 ## Sources
 
 - **Bills and meter data:** TP Central Odisha Distribution Ltd (TPCODL).
-- **Weather:** [NASA POWER](https://power.larc.nasa.gov/) daily and hourly API.
+- **Weather:** [NASA POWER](https://power.larc.nasa.gov/) daily and hourly API (model input);
+  [Open-Meteo](https://open-meteo.com/en/docs/historical-weather-api) ERA5 hourly (cross-check).
 - **Module:** Waaree Elite N-type BiN-01 bifacial datasheet.
 - **Literature:** cited in the archived article (`article/archive/references.json`).
 

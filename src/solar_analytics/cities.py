@@ -17,9 +17,13 @@ from scipy import stats
 
 from .config import DATA_DIR, RAW_DIR, SITE
 from .physics import effective_irradiation, load_daily
-from .story import ETA_FROZEN
+from .story import PREREG_AMEND1
 
-ETA = ETA_FROZEN  # system efficiency fitted on the Bhubaneswar bills, frozen in story.py
+# The page is frozen (8 Nov 2026, η as amended 18 Nov). The article's model has since moved to
+# sunlit-hours temperature and a 9 Feb start (η 0.9289); this page keeps the inputs it was
+# published with, so its numbers reproduce. It uses the 24-h mean air temperature throughout.
+ETA = PREREG_AMEND1["eta"]
+ARTICLE_YEAR_AT_FREEZE = 4544  # the article's typical year when the page was frozen
 KWP = SITE.kwp
 MONSOON = [6, 7, 8, 9]  # June to September, the southwest monsoon
 SEASONS = {"winter": [12, 1, 2], "pre": [3, 4, 5], "monsoon": [6, 7, 8, 9], "post": [10, 11]}
@@ -238,12 +242,9 @@ def _facts(
     hot = D.sort_values("t_cell_peak", ascending=False).iloc[0]
     cool = D.sort_values("t_cell_peak").iloc[0]
     hazy = D.sort_values("haze_dry").iloc[:5].city.tolist()
-    from .story import compute
-
-    art = compute()["facts"]["fc_total"]
-    art_kwh = float(art.replace(",", ""))
+    art_kwh = float(ARTICLE_YEAR_AT_FREEZE)
     return {
-        "art_kwh": art,
+        "art_kwh": f"{ARTICLE_YEAR_AT_FREEZE:,}",
         "art_diff": f"{abs(b.kwh / art_kwh - 1) * 100:.1f}",
         "n_cities": str(len(D)),
         "kwp": f"{KWP:g}",

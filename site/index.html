@@ -15,7 +15,7 @@
 :root{
   color-scheme:light;
   --bg:#FFFFFF; --ink:#24221D; --muted:#6A665C; --rule:#E5E1D8; --soft:#F6F4EF;
-  --sun:#D99A1E; --rain:#3D6F9F; --pv:#2B6350; --pv-soft:#CFE0D8; --rust:#B4532F;
+  --sun:#D99A1E; --rain:#3D6F9F; --pv:#2B6350; --pv-soft:#CFE0D8; --sun-soft:#F2E2BC; --rust:#B4532F;
   --font:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 *{box-sizing:border-box}
@@ -76,10 +76,10 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <p class="lede">In February 2026 a 3 kW solar system went up on our family's roof. It has no app and no data logger, just the electricity bills, the utility's daily meter readings, and free NASA satellite weather. This page shows what that is enough to learn.</p>
 
 <div class="tiles">
-  <div class="tile"><b class="pv num"><span data-k="headline.gen">3,181</span> kWh</b><span>made since 8 February</span></div>
+  <div class="tile"><b class="pv num"><span data-k="headline.gen">3,181</span> kWh</b><span>made since 9 February</span></div>
   <div class="tile"><b class="num">₹<span data-k="headline.saved">19,926</span></b><span>taken off the bills</span></div>
   <div class="tile"><b class="num"><span data-k="headline.offset">46</span>%</b><span>of what the house used, paid for by the sun</span></div>
-  <div class="tile"><b class="sun num">~<span data-k="headline.year">4,544</span></b><span>kWh to expect in a typical year</span></div>
+  <div class="tile"><b class="sun num">~<span data-k="headline.year">4,536</span></b><span>kWh to expect in a typical year</span></div>
 </div>
 
 <div class="latest">
@@ -92,19 +92,31 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <p>Solid bars are what the meter recorded each month; pale bars are the forecast for the next twelve months, with the range ten years of past weather would give. We use kilowatt-hours <em>per day</em> so that short and long billing months compare fairly.</p>
 <figure><div class="plot tall" id="c-year"></div>
 <figcaption>Average generation per day. Forecast bars run the physics model through the weather of 2016–2025; the whiskers show the 10th to 90th percentile year. The dotted line is the simpler sunlight regression's forecast, compared below.</figcaption></figure>
-<p>A typical year should give about <span class="num" data-k="headline.year">4,544</span> kWh, somewhere between <span class="num" data-k="headline.year_lo">4,279</span> and <span class="num" data-k="headline.year_hi">4,671</span> depending on the weather. 2026 itself is a poor guide: July and August were <span data-k="headline.jul">21</span>% and <span data-k="headline.aug">19</span>% below normal for sunlight, darker than any of the previous ten years.</p>
+<p>A typical year should give about <span class="num" data-k="headline.year">4,536</span> kWh, somewhere between <span class="num" data-k="headline.year_lo">4,273</span> and <span class="num" data-k="headline.year_hi">4,660</span> depending on the weather. 2026 itself is a poor guide: July and August were <span data-k="headline.jul">21</span>% and <span data-k="headline.aug">19</span>% below normal for sunlight, darker than any of the previous ten years.</p>
 
 <h2>Sunlight explains almost everything</h2>
-<p>Plot each month's output per day against the sunlight that reached the ground and the points fall close to a straight line. Sunlight alone explains <span data-k="headline.r2">93</span>% of the month-to-month change. The sunlight figures come from NASA's POWER service, which estimates them from satellites for the square of map around our house.</p>
+<p>Plot each month's output per day against the sunlight that reached the ground and the points fall close to a straight line. Sunlight alone explains <span data-k="headline.r2">91</span>% of the month-to-month change. The sunlight figures come from NASA's POWER service, which estimates them from satellites for the square of map around our house.</p>
 <figure><div class="plot" id="c-sun"></div>
-<figcaption>One dot per billing month. Line: generation per day = <span data-k="headline.fit_a">2.17</span> × sunlight + <span data-k="headline.fit_c">1.92</span>.</figcaption></figure>
+<figcaption>One dot per billing month. Line: generation per day = <span data-k="headline.fit_a">2.21</span> × sunlight + <span data-k="headline.fit_c">1.77</span>.</figcaption></figure>
 <p>That straight line is our first model, a simple regression. The second is a physics model: sunlight on the tilted panels rather than on flat ground, a small loss when the panels run hot, and one efficiency factor fitted to the bills. The two are compared side by side further down.</p>
+
+<h2>Peak sun hours, month by month</h2>
+<p>A day's sunlight in kWh per square metre is the same number as its <em>peak sun hours</em>: the hours of full, 1 kW per m² sunshine that would deliver the same energy. Night and the dim edges of the day add almost nothing to it. The panels work for about <span data-k="sun.active_lo">10</span> to <span data-k="sun.active_hi">12</span> hours a day here (hours with at least 50 W per m²), but most of the energy arrives in the five or six hours around noon.</p>
+<figure><div class="plot" id="c-psh"></div>
+<figcaption>Peak sun hours per day on flat ground. Pale bars: the 2016–2025 average, with whiskers from the darkest to the brightest of those ten years. Dots: 2026, while the panels have been up.</figcaption></figure>
+<p>The sunniest month of 2026 was <span data-k="sun.best">May</span>, at <span class="num" data-k="sun.best_v">6.19</span> peak sun hours a day, <span data-k="sun.may_vs_typ">3</span>% above its usual. The monsoon was unusually dark. The panels' tilt shifts this with the season: facing south, they catch about <span data-k="sun.dec_gain">9</span>% more than flat ground in December, when the sun is low, and about <span data-k="sun.jun_loss">3</span>% less in June, when it is nearly overhead.</p>
 
 <h2>Checked one day at a time</h2>
 <p>In November we got the utility's daily chart for the solar meter itself, so we could compare the model with what the panels made each day. We read most values off the portal's chart and took exact figures from its meter table for 13–20 November. The chart readings agreed with the exact ones to within 0.06 kWh a day, and with the meter's total for 1–12 November to within 0.3%.</p>
 <figure><div class="plot" id="c-daily"></div>
 <figcaption>Bars: what the solar meter recorded each day. Solid line: the physics model's expectation from that day's satellite sunlight. Dotted line: the simple regression. Satellite data runs a few days behind, so the lines stop before the cyclone.</figcaption></figure>
-<p>Over <span data-k="check.n">26</span> days, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">15 Nov</span>, the physics model's total was within <span data-k="check.total_err_abs">0.8</span>% of the meter's, and it caught <span data-k="check.r2">90</span>% of the day-to-day ups and downs. On clear days it is usually within <span data-k="check.clear_mae_pct">6</span>%. The low days are weather, not faults: heavy rain on 27–28 October, cloud on 2 and 4 November, and the cyclone from the 18th.</p>
+<p>Over <span data-k="check.n">26</span> days, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">15 Nov</span>, the physics model's total was within <span data-k="check.total_err_abs">1.1</span>% of the meter's, and it caught <span data-k="check.r2">90</span>% of the day-to-day ups and downs. On clear days it is usually within <span data-k="check.clear_mae_pct">6</span>%. The low days are weather, not faults: heavy rain on 27–28 October, cloud on 2 and 4 November, and the cyclone from the 18th.</p>
+
+<h2>The best days</h2>
+<p>The solar meter's daily readings only reach back to 21 October. Before that, the bills give each month's generation exactly and the portal gives each day's import and export exactly, but nothing gives each day's generation. For the calendar below we share each month's metered total across its days in proportion to the model's expectation for that day. Those daily values are estimates; the monthly totals they add up to are not.</p>
+<figure><div class="plot" id="c-cal"></div>
+<figcaption>Generation each day since the panels went live; darker green means more energy. Days with a dot are solar-meter readings (from 21 October); the rest are estimates.</figcaption></figure>
+<p>The best metered day so far is <span data-k="best.metered.0.d">21 Oct</span>, at <span class="num" data-k="best.metered.0.kwh">15.7</span> kWh. The best days overall were probably in early March and early April, around 18 kWh: clear, dry, and before the worst of the summer heat. The exact export record supports this. On <span data-k="best.export.1.d">2 Apr</span> the house sent <span class="num" data-k="best.export.1.kwh">11.2</span> kWh to the grid, so the panels made at least that much plus whatever the house used directly. The biggest export day of all was <span data-k="best.export.0.d">16 May</span> (<span class="num" data-k="best.export.0.kwh">12.1</span> kWh), the first day the house was mostly empty. One day's satellite sunlight can be off by a tenth or more, so the estimated days show a pattern, not exact values.</p>
 
 <h2>Two ways to predict, compared</h2>
 <p>The <span class="legend-inline" style="background:var(--sun)"></span>simple regression uses only the sunlight on flat ground. The <span class="legend-inline" style="background:var(--pv)"></span>physics model also knows the panels are tilted towards the south and lose a little output when hot. To compare them fairly, each month below was predicted by a version of the model fitted to the other months only, so no model ever sees the month it is predicting.</p>
@@ -114,18 +126,18 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <thead><tr><th></th><th>Simple regression</th><th>Physics model</th></tr></thead>
 <tbody>
 <tr><td>What it uses</td><td>Sunlight on flat ground</td><td>Sunlight on the tilted panels, heat, one efficiency</td></tr>
-<tr><td>Typical monthly miss (held out)</td><td><span data-k="compare.line.mae">5.1</span>%</td><td class="win"><span data-k="compare.phys.mae">3.8</span>%</td></tr>
-<tr><td>Worst month</td><td><span data-k="compare.line.worst">14.6</span>%</td><td class="win"><span data-k="compare.phys.worst">10.5</span>%</td></tr>
-<tr><td>Daily total vs solar meter, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">15 Nov</span></td><td><span data-k="check.line_vs_meter_s">−5.4%</span></td><td class="win"><span data-k="check.phys_vs_meter_s">+0.8%</span></td></tr>
+<tr><td>Typical monthly miss (held out)</td><td><span data-k="compare.line.mae">5.5</span>%</td><td class="win"><span data-k="compare.phys.mae">3.1</span>%</td></tr>
+<tr><td>Worst month</td><td><span data-k="compare.line.worst">16.3</span>%</td><td class="win"><span data-k="compare.phys.worst">10</span>%</td></tr>
+<tr><td>Daily total vs solar meter, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">15 Nov</span></td><td><span data-k="check.line_vs_meter_s">−5.3%</span></td><td class="win"><span data-k="check.phys_vs_meter_s">+1.1%</span></td></tr>
 <tr><td>Day-to-day swings caught</td><td><span data-k="check.line_r2">90</span>%</td><td><span data-k="check.r2">90</span>%</td></tr>
 <tr><td>Typical daily miss</td><td><span data-k="check.line_mae">1.2</span> kWh</td><td class="win"><span data-k="check.mae">0.9</span> kWh</td></tr>
-<tr><td>Forecast for a typical year</td><td><span data-k="compare.line.year">4,375</span> kWh</td><td><span data-k="compare.phys.year">4,544</span> kWh</td></tr>
+<tr><td>Forecast for a typical year</td><td><span data-k="compare.line.year">4,402</span> kWh</td><td><span data-k="compare.phys.year">4,536</span> kWh</td></tr>
 </tbody></table></div>
-<p>Both models follow the weather equally well from day to day; they differ by season. Held out month by month, the physics model misses less on average, mostly because it handles the hottest, brightest month (May) and August better. It is not better every month: in February and October it guessed high while the regression came closer, February partly because the first day was not a full day of sunshine.</p>
-<p>The forecasts differ most in winter. Of the <span data-k="compare.gap_year">172</span> kWh a year between them, <span data-k="compare.gap_winter">125</span> come from November to February, because the physics model knows the tilted panels catch more of the low winter sun. November's daily readings side with it so far, but one month is not proof; December and January will be the sharper test. Adding temperature to the regression also helps (a <span data-k="compare.temp_mae">4.3</span>% typical miss), and adding rain makes it worse.</p>
+<p>Both models follow the weather equally well from day to day; they differ by season. Held out month by month, the physics model misses less on average, mostly because it handles February, May and August better. It is not better every month: in July and October the regression came closer, and the physics model guessed October about 6% high.</p>
+<p>The forecasts differ most in winter. Of the <span data-k="compare.gap_year">136</span> kWh a year between them, <span data-k="compare.gap_winter">114</span> come from November to February, because the physics model knows the tilted panels catch more of the low winter sun. November's daily readings side with it so far, but one month is not proof; December and January will be the sharper test. Adding temperature to the regression also helps (a <span data-k="compare.temp_mae">4.9</span>% typical miss), and adding rain makes it worse.</p>
 
 <h2>Where the electricity goes</h2>
-<p>The house uses solar power directly while the sun is up, sends any surplus to the grid, and buys from the grid at night and on dull days. Under net metering, each unit sent out cancels a unit bought, so the bill is for the difference.</p>
+<p>The house uses solar power directly while the sun is up, sends any surplus to the grid, and buys from the grid at night and on dull days. Under net metering, each unit sent out cancels a unit bought, so the bill is for the difference. The bill's net usage plus the export adds up to what was bought, not to what the panels made. Generation is the export plus the solar the house used directly, and only the separate solar meter records it.</p>
 <figure><div class="plot" id="c-flow"></div>
 <figcaption>Per day, each month. Above the line: what the house used, split into solar used directly and power bought from the grid. Below the line: solar sent to the grid.</figcaption></figure>
 <p>Over the whole period, solar met <span data-k="headline.self">26</span>% of the house's needs directly, and the units sent to the grid covered another <span data-k="headline.credit">20</span>%. Together that is the <span data-k="headline.offset">46</span>% of the bill paid for by the sun. On the days where we have both meters, the house used <span data-k="check.self_share">53</span>% of its solar itself, and more of it on sunnier days.</p>
@@ -134,34 +146,46 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <p>The bills rose through spring even though the panels were working well. The reason is the house, not the panels: daily use went from about 19 kWh in February to 35 in June. Each dot below is one day.</p>
 <figure><div class="plot" id="c-heat"></div>
 <figcaption>Household use per day (bought from the grid plus solar used directly) against that day's average air temperature. Coloured days are household events, left out of the fitted line.</figcaption></figure>
-<p>Below about <span data-k="hinge.tb">25.5</span> °C the house uses a steady <span data-k="hinge.base">18.7</span> kWh a day. Above it, each degree adds about <span data-k="hinge.slope">2.2</span> kWh: the air conditioning. The daily data also shows the household's own story. The house was mostly empty from 16 to 23 May, and use fell about 156 kWh below what the heat predicts. Guests from 30 September to 8 October added about 86 kWh.</p>
+<p>Below about <span data-k="hinge.tb">25.8</span> °C the house uses a steady <span data-k="hinge.base">19.3</span> kWh a day. Above it, each degree adds about <span data-k="hinge.slope">2.2</span> kWh: the air conditioning. The daily data also shows the household's own story. The house was mostly empty from 16 to 23 May, and use fell about 156 kWh below what the heat predicts. Guests from 30 September to 8 October added about 86 kWh.</p>
+
+<h2>How hot the panels run</h2>
+<p>Panels lose about 0.3% of their output for every degree they run above 25 °C. NASA gives us air temperature, not panel temperature, so the model works the panel temperature out in two steps. It takes the air temperature during the hours the panels are generating, weighting each hour by its sunlight (from NASA's hourly data). Then it adds the warming that sunlight causes on the panel, using the module's datasheet.</p>
+<figure><div class="plot" id="c-temp"></div>
+<figcaption>Monthly averages. The 24-hour air temperature includes the night; the generating-hours air temperature is what the model uses; the panel temperature is the model's estimate. Hover for each month's heat loss.</figcaption></figure>
+<p>In the dry months the air during generating hours is about <span data-k="heat.gap_dry">6</span> °C warmer than the 24-hour average; in the monsoon, about <span data-k="heat.gap_wet">2</span> °C. The hottest month for the panels was <span data-k="heat.hot">Apr</span>, at around <span class="num" data-k="heat.hot_tcell">53.7</span> °C, which cost <span data-k="heat.hot_loss">8.8</span>% of the output. With the 24-hour average that loss would have read <span data-k="heat.hot_loss24">7</span>%. The house's electricity use is still compared with the 24-hour average, because the air conditioning runs day and night.</p>
 
 <h2>Is anything wrong with the panels?</h2>
-<p>We compare each month with what the weather allowed. Only May fell clearly short, at <span data-k="headline.may">−8.9</span>%: the hottest month, and the longest dry spell. Heat and dust both lower output, and monthly bills cannot tell them apart. A test written down in advance will check this over the winter: if heat was the cause, cool months should come in above expectation.</p>
+<p>We compare each month with what the weather allowed. Only May fell clearly short, at <span data-k="headline.may">−8.6</span>%: the hottest month, and the longest dry spell. Heat and dust both lower output, and monthly bills cannot tell them apart.</p>
 <div class="table-wrap"><table id="t-months">
 <thead><tr><th>Month</th><th>Days</th><th>Made, kWh</th><th>Expected</th><th>Difference</th><th>Bill, ₹</th></tr></thead>
 <tbody>
-<tr><td>Feb</td><td>23</td><td>321.9</td><td>341.2</td><td>−5.7%</td><td>859</td></tr>
-<tr><td>Mar</td><td>29</td><td>389.6</td><td>384.9</td><td>+1.2%</td><td>1,681</td></tr>
-<tr><td>Apr</td><td>30</td><td>436.3</td><td>427.9</td><td>+2.0%</td><td>3,022</td></tr>
-<tr><td>May</td><td>31</td><td>436.5</td><td>479.3</td><td class="short">−8.9%</td><td>2,241</td></tr>
-<tr><td>Jun</td><td>30</td><td>364.7</td><td>364.7</td><td>0.0%</td><td>4,025</td></tr>
-<tr><td>Jul</td><td>31</td><td>268.8</td><td>257.5</td><td>+4.4%</td><td>2,997</td></tr>
-<tr><td>Aug</td><td>31</td><td>263.5</td><td>265.1</td><td>−0.6%</td><td>2,496</td></tr>
-<tr><td>Sep</td><td>30</td><td>315.8</td><td>311.6</td><td>+1.4%</td><td>2,064</td></tr>
-<tr><td>Oct</td><td>31</td><td>384.4</td><td>403.5</td><td>−4.7%</td><td>2,414</td></tr>
+<tr><td>Feb</td><td>22</td><td>321.9</td><td>321.9</td><td>0.0%</td><td>859</td></tr>
+<tr><td>Mar</td><td>29</td><td>389.6</td><td>382.0</td><td>+2.0%</td><td>1,681</td></tr>
+<tr><td>Apr</td><td>30</td><td>436.3</td><td>424.4</td><td>+2.8%</td><td>3,022</td></tr>
+<tr><td>May</td><td>31</td><td>436.5</td><td>477.5</td><td class="short">−8.6%</td><td>2,241</td></tr>
+<tr><td>Jun</td><td>30</td><td>364.7</td><td>364.9</td><td>−0.1%</td><td>4,025</td></tr>
+<tr><td>Jul</td><td>31</td><td>268.8</td><td>258.9</td><td>+3.8%</td><td>2,997</td></tr>
+<tr><td>Aug</td><td>31</td><td>263.5</td><td>266.4</td><td>−1.1%</td><td>2,496</td></tr>
+<tr><td>Sep</td><td>30</td><td>315.8</td><td>312.5</td><td>+1.0%</td><td>2,064</td></tr>
+<tr><td>Oct</td><td>31</td><td>384.4</td><td>404.5</td><td>−5.0%</td><td>2,414</td></tr>
 </tbody></table></div>
-<p class="note">"Expected" uses one efficiency factor fitted across all months, so the differences compare months with each other. Small differences of a few percent are within the model's normal scatter.</p>
+<p class="note">"Expected" uses one efficiency factor fitted across all months, so the differences compare months with each other. Small differences of a few percent are within the model's normal scatter. February counts from 9 February, when the panels went live.</p>
+<p><b>A second weather source.</b> Everything here rests on NASA's satellite estimates, so we ran the same model on an independent source: ECMWF's ERA5 reanalysis, through Open-Meteo, which is a weather model with observations folded in. Day to day the two agree well (correlation <span data-k="xcheck.r">0.85</span>), but ERA5 gives <span data-k="xcheck.more">10</span>% more sunlight overall and about <span data-k="xcheck.monsoon_more">21</span>% more in July to September.</p>
+<figure><div class="plot" id="c-xcheck"></div>
+<figcaption>Each month's difference from expected, worked out with each weather source. Below zero: the panels made less than that source's sunlight allowed.</figcaption></figure>
+<p>The two sources disagree about which months fell short. With NASA, May is the one shortfall. With ERA5, May looks normal (<span data-k="xcheck.may_era5">0.8</span>%) and the monsoon months look 5–9% short. ERA5 is known to overestimate sunlight under cloud, and NASA fits our bills better (a typical held-out miss of <span data-k="xcheck.loo_nasa">3.1</span>% against <span data-k="xcheck.loo_era5">4.5</span>%), so we keep NASA. Still, the May shortfall depends on the weather source, so we do not call it settled.</p>
+<p><b>The winter test.</b> On 8 November, before any winter bill, we wrote down how heat, dust and sky clarity would each show up in December and January. Two corrections since then (the bill dates on 18 November; the start date and generating-hours temperature on 24 November) shrank the gap between those three predictions to under 3 percentage points, against a normal monthly scatter of about 5. So the winter can no longer pick between them. It can still show a large fall from November to February, which would point to dust. We will score the earlier rules as written anyway.</p>
 <p><b>The tilt.</b> We modelled the panels at 12°, facing south. They may be steeper. Testing angles from 5° to 30° against the data, November's daily output fits best at 10–15°; at 20° or more the model would over-forecast winter by 4–7%. Even at 20°, the typical-year forecast moves by only about 1.5%, and May stays the one shortfall.</p>
 
 <h2>One way to get more</h2>
-<p>These are bifacial panels: they also collect light reflected onto their backs. Over a dark concrete roof that is little. Painting the roof under the panels white could add about <span data-k="headline.white">509</span> kWh a year, around 11%, for a few thousand rupees of paint. That is a model estimate, not yet measured on this roof. The extra light also warms the panels slightly, which costs a little of the gain.</p>
+<p>These are bifacial panels: they also collect light reflected onto their backs. Over a dark concrete roof that is little. Painting the roof under the panels white could add about <span data-k="headline.white">508</span> kWh a year, around 11%, for a few thousand rupees of paint. That is a model estimate, not yet measured on this roof. The extra light also warms the panels slightly, which costs a little of the gain.</p>
 
 <h2>What we got wrong along the way</h2>
 <ul>
 <li><b>The bills print the wrong dates.</b> The daily meter data matched each bill exactly only after shifting the dates. The March bill covered 29 days, not the 31 printed, which had made March look like a bad month. It was not.</li>
 <li><b>Satellite data gets revised.</b> NASA later raised its July and August sunlight by 5–9%, which removed what had looked like unexpectedly good monsoon output.</li>
-<li><b>Temperature means air, not panels.</b> The heat loss uses NASA's 24-hour average air temperature. Daytime air is warmer, so the heat losses here read slightly low; it changes no conclusion.</li>
+<li><b>February began a day late.</b> The meter was read on 8 February, but the panels went live on the 9th. Counting the 8th made February look 6% short. It was not.</li>
+<li><b>The heat loss used the wrong air temperature.</b> We first used the 24-hour average, night included. The model now uses the air during generating hours, which is 2–6 °C warmer. Heat losses rose by one or two points, and no month moved by more than <span data-k="heat.shift_max">0.9</span> points.</li>
 <li><b>A printing error on the July bill</b> showed exports doubled (204 kWh instead of 102). The charge itself used the right figure.</li>
 </ul>
 
@@ -169,17 +193,18 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <div class="table-wrap"><table>
 <thead><tr><th>Data</th><th>Source</th><th>Covers</th></tr></thead>
 <tbody>
-<tr><td>Monthly bills</td><td>TPCODL</td><td><span data-k="coverage.bills">9</span> bills from 8 Feb</td></tr>
+<tr><td>Monthly bills</td><td>TPCODL</td><td><span data-k="coverage.bills">9</span> bills from 9 Feb</td></tr>
 <tr><td>Daily import and export</td><td>TPCODL consumer portal</td><td><span data-k="coverage.meter_days">263</span> days, <span data-k="coverage.meter_from">9 Feb</span> – <span data-k="coverage.meter_to">31 Oct</span></td></tr>
 <tr><td>Daily solar generation</td><td>Portal solar meter</td><td><span data-k="coverage.gen_days">31</span> days, <span data-k="coverage.gen_from">21 Oct</span> – <span data-k="coverage.gen_to">20 Nov</span></td></tr>
-<tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite)</td><td>2016 onwards, to <span data-k="coverage.sun_to">15 Nov</span></td></tr>
+<tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite), daily and hourly</td><td>2016 onwards, to <span data-k="coverage.sun_to">15 Nov</span></td></tr>
+<tr><td>Weather cross-check</td><td>ECMWF ERA5 reanalysis, via Open-Meteo</td><td><span data-k="xcheck.n">280</span> days of 2026</td></tr>
 </tbody></table></div>
 <p>Panel details come from the Waaree bifacial module datasheet, and the cyclone timing from India Meteorological Department warnings as reported in the press. All the code and data are on GitHub, and the longer, more technical version of this analysis is kept as an archive.</p>
 
 <footer>
 <p><a href="https://github.com/piyushdash94/rooftop-solar-analytics">Code and data on GitHub</a> · <a href="archive/">Full technical article (archived, 18 Nov 2026)</a> · <a href="cities/">Same roof, twelve cities</a></p>
-<p>Sources: <a href="https://power.larc.nasa.gov/docs/methodology/">NASA POWER methodology</a> · <a href="https://rooftopsolarindia.com/datasheet/waaree-energies/datasheet-waaree-elite-n-type-bifacial-555W-560W-565W-570W-575W-580W-585W.pdf">Waaree BiN-01 datasheet</a> · <a href="https://www.nationpathindia.com/environment/bay-of-bengal-depression-imd-pre-cyclone-watch-andhra-odisha-november-2026">IMD pre-cyclone watch, 15 Nov 2026 (Nation Path India)</a></p>
-<p>Numbers and charts on this page update from <code>data.json</code> when new data arrives; last updated <span data-k="updated">2026-11-21</span>.</p>
+<p>Sources: <a href="https://power.larc.nasa.gov/docs/methodology/">NASA POWER methodology</a> · <a href="https://rooftopsolarindia.com/datasheet/waaree-energies/datasheet-waaree-elite-n-type-bifacial-555W-560W-565W-570W-575W-580W-585W.pdf">Waaree BiN-01 datasheet</a> · <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo historical weather (ERA5)</a> · <a href="https://publications.jrc.ec.europa.eu/repository/handle/JRC108636">Urraca et al. 2018, ERA5 sunlight under cloud</a> · <a href="https://www.nationpathindia.com/environment/bay-of-bengal-depression-imd-pre-cyclone-watch-andhra-odisha-november-2026">IMD pre-cyclone watch, 15 Nov 2026 (Nation Path India)</a></p>
+<p>Numbers and charts on this page update from <code>data.json</code> when new data arrives; last updated <span data-k="updated">2026-11-24</span>.</p>
 </footer>
 </main>
 
@@ -239,6 +264,22 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
        line:{color:c('ink'),width:2},marker:{size:4,color:c('ink')},connectgaps:false,hovertemplate:'%{x|%d %b}: %{y:.1f} kWh expected (physics)<extra></extra>'},
       {type:'scatter',mode:'lines',x:dd.map(function(x){return x.d}),y:dd.map(function(x){return x.line}),name:'Simple regression',
        line:{color:c('sun'),width:1.8,dash:'dot'},connectgaps:false,hovertemplate:'%{x|%d %b}: %{y:.1f} kWh expected (regression)<extra></extra>'}],L);
+    // 3a. calendar of daily generation: metered from 21 Oct, estimated before
+    var cal=D.daily.filter(function(x){return x.gen!=null||x.est!=null});
+    var d0=new Date(cal[0].d+'T00:00:00'),mon0=new Date(d0);mon0.setDate(d0.getDate()-((d0.getDay()+6)%7));
+    var wd=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],wk=[],Z=[],TX=[],mx=[],my=[];
+    for(var i=0;i<7;i++){Z.push([]);TX.push([])}
+    cal.forEach(function(x){var dt=new Date(x.d+'T00:00:00'),k=Math.floor(Math.round((dt-mon0)/864e5)/7),j=(dt.getDay()+6)%7;
+      while(wk.length<=k){var ws=new Date(mon0);ws.setDate(mon0.getDate()+7*wk.length);wk.push(ws.toISOString().slice(0,10));for(var q=0;q<7;q++){Z[q].push(null);TX[q].push('')}}
+      var v=x.gen!=null?x.gen:x.est;Z[j][k]=v;
+      TX[j][k]=dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+': '+v.toFixed(1)+' kWh'+(x.gen!=null?' (solar meter)':' (estimate)');
+      if(x.gen!=null){mx.push(wk[k]);my.push(wd[j])}});
+    var narrow=(document.getElementById('c-cal')||{}).clientWidth<520;
+    L=base(270);L.margin={l:40,r:8,t:6,b:64};L.yaxis.autorange='reversed';L.yaxis.gridcolor='rgba(0,0,0,0)';L.xaxis.gridcolor='rgba(0,0,0,0)';
+    L.xaxis.tickformat='%b';L.xaxis.dtick=narrow?'M2':'M1';L.xaxis.ticklabelmode='period';L.xaxis.tickangle=0;L.showlegend=false;
+    draw('c-cal',[{type:'heatmap',x:wk,y:wd,z:Z,text:TX,hovertemplate:'%{text}<extra></extra>',xgap:2,ygap:2,
+        colorscale:[[0,c('soft')],[1,c('pv')]],zmin:0,colorbar:{orientation:'h',thickness:8,len:narrow?0.8:0.4,x:1,xanchor:'right',y:-0.2,yanchor:'top',ticksuffix:' kWh',outlinewidth:0}},
+      {type:'scatter',mode:'markers',x:mx,y:my,marker:{size:3,color:c('bg')},hoverinfo:'skip'}],L);
     // 3b. two models, held-out error by month
     var cm=D.compare.months;
     L=base(320);L.barmode='group';L.bargap=0.3;L.yaxis.title={text:'% off, month held out'};L.yaxis.zeroline=true;L.yaxis.zerolinecolor=c('muted');
@@ -247,6 +288,14 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
         customdata:cm.map(function(m){return [m.line,m.actual]}),hovertemplate:'%{x}: %{y:+.1f}% (predicted %{customdata[0]:.1f}, metered %{customdata[1]:.1f} kWh/day)<extra></extra>'},
       {type:'bar',x:cm.map(function(m){return m.label}),y:cm.map(function(m){return m.phys_err}),name:'Physics model',marker:{color:c('pv')},
         customdata:cm.map(function(m){return [m.phys,m.actual]}),hovertemplate:'%{x}: %{y:+.1f}% (predicted %{customdata[0]:.1f}, metered %{customdata[1]:.1f} kWh/day)<extra></extra>'}],L);
+    // 3c. peak sun hours by month
+    var S=D.sun.months,sm=S.map(function(m){return m.m}),s26=S.filter(function(m){return m.nasa!=null});
+    L=base(300);L.yaxis.title={text:'peak sun hours per day'};L.xaxis.type='category';L.bargap=0.3;
+    draw('c-psh',[{type:'bar',x:sm,y:S.map(function(m){return m.typ}),name:'Typical, 2016–2025',marker:{color:c('sun-soft')},
+        error_y:{type:'data',array:S.map(function(m){return m.hi-m.typ}),arrayminus:S.map(function(m){return m.typ-m.lo}),color:c('muted'),thickness:1,width:3},
+        customdata:S.map(function(m){return [m.lo,m.hi]}),hovertemplate:'%{x}: %{y:.2f} typical (range %{customdata[0]:.2f}–%{customdata[1]:.2f})<extra></extra>'},
+      {type:'scatter',mode:'markers',x:s26.map(function(m){return m.m}),y:s26.map(function(m){return m.nasa}),name:'2026',
+        marker:{color:c('sun'),size:11,symbol:'diamond',line:{color:c('ink'),width:.5}},hovertemplate:'%{x} 2026: %{y:.2f} peak sun hours<extra></extra>'}],L);
     // 4. where it goes
     var self=D.monthly.map(function(m){return (m.gen-m.exp)/m.days}),imp=D.monthly.map(function(m){return m.imp/m.days}),exp=D.monthly.map(function(m){return -m.exp/m.days});
     L=base(320);L.barmode='relative';L.yaxis.title={text:'kWh per day'};L.xaxis.type='category';
@@ -262,6 +311,20 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
     tr5.push({type:'scatter',mode:'lines',x:xs,y:xs.map(function(x){return H.base+H.slope*Math.max(0,x-H.tb)}),name:'Fitted line',line:{color:c('pv'),width:2.5},hoverinfo:'skip'});
     L=base(320);L.xaxis.title={text:'average air temperature that day, °C'};L.yaxis.title={text:'kWh per day'};L.margin.b=70;L.legend.y=-0.3;
     draw('c-heat',tr5,L);
+    // 6. temperatures: 24-h air, generating-hours air, panel
+    var T=D.heat.months,tm=T.map(function(m){return m.m}),tl=T.map(function(m){return m.loss});
+    L=base(300);L.yaxis.title={text:'°C'};L.xaxis.type='category';
+    draw('c-temp',[{type:'scatter',mode:'lines+markers',x:tm,y:T.map(function(m){return m.t24}),name:'Air, 24-hour average',line:{color:c('muted'),width:1.8,dash:'dot'},marker:{size:5},hovertemplate:'%{x}: %{y:.1f} °C (24-hour air)<extra></extra>'},
+      {type:'scatter',mode:'lines+markers',x:tm,y:T.map(function(m){return m.tday}),name:'Air, generating hours',line:{color:c('sun'),width:2.2},marker:{size:6},hovertemplate:'%{x}: %{y:.1f} °C (air while generating)<extra></extra>'},
+      {type:'scatter',mode:'lines+markers',x:tm,y:T.map(function(m){return m.tcell}),name:'Panel (model)',line:{color:c('rust'),width:2.2},marker:{size:6},
+        customdata:tl,hovertemplate:'%{x}: %{y:.1f} °C on the panel, heat loss %{customdata:.1f}%<extra></extra>'}],L);
+    // 7. residuals with each weather source
+    var X=D.xcheck.months;
+    L=base(300);L.barmode='group';L.bargap=0.3;L.yaxis.title={text:'% vs expected'};L.yaxis.ticksuffix='%';L.yaxis.zeroline=true;L.yaxis.zerolinecolor=c('muted');L.xaxis.type='category';
+    draw('c-xcheck',[{type:'bar',x:X.map(function(m){return m.m}),y:X.map(function(m){return m.rn}),name:'NASA POWER (used)',marker:{color:c('pv')},
+        customdata:X.map(function(m){return m.nasa}),hovertemplate:'%{x}: %{y:+.1f}% with NASA (sun %{customdata:.2f})<extra></extra>'},
+      {type:'bar',x:X.map(function(m){return m.m}),y:X.map(function(m){return m.re}),name:'ERA5 (cross-check)',marker:{color:c('rain')},
+        customdata:X.map(function(m){return m.era5}),hovertemplate:'%{x}: %{y:+.1f}% with ERA5 (sun %{customdata:.2f})<extra></extra>'}],L);
   }
   fetch('data.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw r.status;return r.json()}).then(render)
     .catch(function(){document.querySelectorAll('.plot').forEach(function(el){el.textContent='Charts need data.json next to this page.'})});

@@ -34,9 +34,23 @@ NOCT = SITE.module.noct                    # degC at 800 W/m2, 20 degC air, 1 m/
 
 
 def load_daily(path: Path | str | None = None) -> pd.DataFrame:
-    """Daily NASA POWER CSV -> tz-aware frame (columns as NASA names them)."""
+    """Daily NASA POWER CSV -> tz-aware frame (columns as NASA names them).
+
+    If a companion file of sunlit-hours air temperature exists (nasa_power_daily*.csv ->
+    nasa_power_daytemp*.csv, built from NASA's hourly data by `weather.py --daytime`), it is
+    joined as T_DAY: hourly air temperature weighted by sunlight, so night hours, when the
+    panels make nothing, do not pull the temperature down. Where hourly sunlight is not yet
+    published, the clear-sky sun path is used as the weight, shifted by the average gap
+    between the two weightings.
+    """
     path = Path(path) if path else RAW_DIR / "nasa_power_daily.csv"
     df = pd.read_csv(path, index_col=0, parse_dates=True).apply(pd.to_numeric, errors="coerce")
+    comp = path.with_name(path.name.replace("nasa_power_daily", "nasa_power_daytemp"))
+    if comp != path and comp.exists():
+        dt = pd.read_csv(comp, index_col=0, parse_dates=True)
+        both = dt.dropna()
+        gap = float((both.t_sun - both.t_cs).mean()) if len(both) else 0.0
+        df["T_DAY"] = dt.t_sun.fillna(dt.t_cs + gap).reindex(df.index)
     df.index = df.index.tz_localize(SITE.timezone)
     df.index.name = "date"
     return df
@@ -108,7 +122,10 @@ def effective_irradiation(w: pd.DataFrame, tilt: float | None = None,
     day_len = 24 * ws / np.pi
     g_w = np.pi ** 2 * poa / (8 * day_len) * 1000.0
     out["g_w"] = g_w
-    out["t_cell"] = out["T2M"] + (NOCT - 20) / 800 * g_w
+    # Air temperature while the panels work: sunlit-hours mean where available, else 24-h mean.
+    t_air = out["T_DAY"].fillna(out["T2M"]) if "T_DAY" in out else out["T2M"]
+    out["t_air"] = t_air
+    out["t_cell"] = t_air + (NOCT - 20) / 800 * g_w
     out["f_temp"] = 1 + TEMP_COEFF * (out["t_cell"] - 25.0)
     out["e_eff"] = out["poa"] * out["f_temp"]
     return out

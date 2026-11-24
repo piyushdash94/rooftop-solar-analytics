@@ -39,7 +39,7 @@ def readings() -> pd.DataFrame:
 
 def test_bills_load_nine_periods(bills):
     assert len(bills) == 9
-    assert bills["days"].sum() == 266   # 8 Feb - 31 Oct, on the corrected reading dates
+    assert bills["days"].sum() == 265   # 9 Feb (panels live) - 31 Oct, corrected reading dates
 
 
 def test_cumulative_totals_match_meters(bills):
@@ -139,12 +139,15 @@ def test_absence_days_match_daily_data():
 
 
 def test_daily_portal_reconciles_on_corrected_dates():
-    """Every complete period matches the bill on both registers; the printed dates do not."""
+    """Every complete period matches the bill on both registers; the printed dates do not.
+    February is the exception by design: the net meter was read on 8 Feb, a day before the
+    panels went live and the portal's first day, so the bill carries 3.5 kWh more import."""
     from solar_analytics.loaders import reconcile_daily
 
     b = load_bills()
     r = reconcile_daily(b)
-    full = r[r.portal_days == r.days]
+    assert 3.4 < -r.import_diff.iloc[0] < 3.6 and abs(r.export_diff.iloc[0]) < 0.05
+    full = r[(r.portal_days == r.days)].iloc[1:]
     assert len(full) == 7
     assert full[["import_diff", "export_diff"]].abs().max().max() < 0.05
     p = b.copy()

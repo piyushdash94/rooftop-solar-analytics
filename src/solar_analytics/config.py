@@ -67,7 +67,9 @@ class Site:
     timezone: str = "Asia/Kolkata"
 
     kwp: float = 3.0
-    commissioned: str = "2026-02-08"
+    # Solar generation began on 9 Feb (owner). The net meter was read from 8 Feb, when 3.5 kWh
+    # was imported before the panels went live, so the first bill's import includes that day.
+    commissioned: str = "2026-02-09"
 
     # Installed angle, taken as fixed throughout the analysis.
     tilt_deg: float = 12.0

@@ -32,9 +32,18 @@ WHITE_GAIN = 0.12               # modelled bifacial rear gain from a white roof 
 # AMENDED 2026-11-18, still before any winter bill: daily portal data showed the bills' printed
 # reading dates were wrong (March covered 29 days, not 31), so the discovery set was recomputed
 # on the corrected periods. The original rule is kept verbatim below and scored as well.
+# AMENDED AGAIN 2026-11-24, still before any winter bill: generation started on 9 Feb (22-day first
+# period), and the heat derate now uses sunlit-hours air temperature. On this model none of the
+# three proxies tracks the residuals and their winter forecasts overlap, so no dust/heat/sky
+# verdict is attempted any more. Both earlier rules are kept verbatim and still scored.
 PREREG_DATE = "2026-11-08"
 AMEND_DATE = "2026-11-18"
-ETA_FROZEN = 0.9186              # η at amendment; winter residuals are scored against this, not a refit
+AMEND2_DATE = "2026-11-24"
+ETA_FROZEN = 0.9289              # η at the second amendment; winter residuals are scored against it
+PREREG_AMEND1 = {                # as amended on 2026-11-18 (24-h temperature, 23-day Feb); never recomputed
+    "eta": 0.9186, "pdj_dust": -0.8, "pdj_kt": -2.6, "pdj_tcell": 3.2, "heat_above": 1.2,
+    "rho": {"dust": -0.23, "tcell": -0.29, "kt": -0.55}, "p": {"dust": 0.28, "tcell": 0.22, "kt": 0.066},
+}
 PREREG_ORIGINAL = {              # as registered on 2026-11-08 (old periods); never recomputed
     "eta": 0.9132, "pdj_dust": -7.2, "pdj_kt": -2.2, "pdj_tcell": 5.0,
     "dust_below": -4.7, "heat_above": 1.4, "rho": {"dust": -0.63, "tcell": -0.66, "kt": -0.73},
@@ -169,40 +178,74 @@ def _daily_demand(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
 
 
 def _daytime_air_check(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
-    """How much does it matter that the heat derate uses the 24-hour mean air temperature?
+    """What changed when the heat derate moved from 24-hour to sunlit-hours air temperature?
 
-    Re-runs the derate with sunlight-weighted daytime air temperature from NASA's hourly data
-    (data/raw/nasa_power_daytemp_2026.csv) and reports the shift. A sensitivity check only:
-    the published model keeps the daily mean, and the article says so.
+    Since 24 Nov 2026 the model uses sunlit-hours temperature (T_DAY, see physics.load_daily).
+    This re-runs the old 24-hour-mean version and reports the difference: the monthly gap
+    between the two temperatures, the heat loss each implies, and how far residuals moved.
     """
     P_NOCT, P_TC = SITE.module.noct, SITE.module.temp_coeff_pmax
-    dt = pd.read_csv(RAW_DIR / "nasa_power_daytemp_2026.csv", parse_dates=["date"], index_col="date")
-    both = dt.dropna()
-    t_day = dt.t_sun.fillna(dt.t_cs + float((both.t_sun - both.t_cs).mean()))
     w = w26.copy()
     w.index = w.index.tz_localize(None).normalize() if w.index.tz is not None else w.index.normalize()
-    w["t_day"] = t_day.reindex(w.index)
-    w["f_day"] = 1 + P_TC * (w.t_day + (P_NOCT - 20) / 800 * w.g_w - 25)
-    w["e_day"] = w.poa * w.f_day
-    e_now, e_day = [], []
+    w["f_24"] = 1 + P_TC * (w.T2M + (P_NOCT - 20) / 800 * w.g_w - 25)
+    w["e_24"] = w.poa * w.f_24
+    e_now, e_24 = [], []
     for b in bills.itertuples():
         s = w.loc[b.period_start:b.period_end]
         e_now.append(s.e_eff.sum())
-        e_day.append(s.e_day.sum())
+        e_24.append(s.e_24.sum())
     g = bills.generation_kwh.values
     r_now = g / (np.array(e_now) * KWP)
-    r_day = g / (np.array(e_day) * KWP)
+    r_24 = g / (np.array(e_24) * KWP)
     res_now = r_now / np.median(r_now) - 1
-    res_day = r_day / np.median(r_day) - 1
+    res_24 = r_24 / np.median(r_24) - 1
     m = w.index.month
-    gap = (w.t_day - w.T2M).groupby(m).mean()
+    gap = (w.t_air - w.T2M).groupby(m).mean()
     loss = lambda f: (1 - (w.poa * f).groupby(m).sum() / w.poa.groupby(m).sum()) * 100  # noqa: E731
-    l_now, l_day = loss(w.f_temp), loss(w.f_day)
+    l_now, l_24 = loss(w.f_temp), loss(w.f_24)
     return {"gap": {int(k): float(v) for k, v in gap.items()},
-            "loss_now": {int(k): float(v) for k, v in l_now.items()},
-            "loss_day": {int(k): float(v) for k, v in l_day.items()},
-            "shift_max": float(np.max(np.abs(res_day - res_now)) * 100),
-            "may_day": float(res_day[3] * 100), "eta_day": float(np.median(r_day))}
+            "t_air": {int(k): float(v) for k, v in w.t_air.groupby(m).mean().items()},
+            "t_24": {int(k): float(v) for k, v in w.T2M.groupby(m).mean().items()},
+            "loss_model": {int(k): float(v) for k, v in l_now.items()},
+            "loss_24h": {int(k): float(v) for k, v in l_24.items()},
+            "shift_max": float(np.max(np.abs(res_now - res_24)) * 100),
+            "may_24h": float(res_24[3] * 100), "eta_24h": float(np.median(r_24))}
+
+
+def _weather_crosscheck(w26: pd.DataFrame, bills: pd.DataFrame) -> dict | None:
+    """A second, independent weather source: ECMWF's ERA5 reanalysis via Open-Meteo.
+
+    NASA POWER (satellite, about 50 km) stays the model's input. ERA5 (a weather model with
+    observations folded in, about 25 km) is run through the same physics to see which findings
+    depend on the source. ERA5 is known to read high under cloud (Urraca et al. 2018).
+    """
+    path = RAW_DIR / "openmeteo_hourly_2026.csv"
+    if not path.exists():
+        return None
+    h = pd.read_csv(path, index_col=0, parse_dates=True)
+    G = h.shortwave_radiation                        # W/m², mean over the hour ending at the label
+    T = (h.temperature_2m + h.temperature_2m.shift(1).fillna(h.temperature_2m)) / 2
+    day = h.index.floor("D")
+    om = pd.DataFrame({"ALLSKY_SFC_SW_DWN": G.groupby(day).sum() / 1000,
+                       "T2M": h.temperature_2m.groupby(day).mean(),
+                       "T_DAY": (T * G).groupby(day).sum() / G.groupby(day).sum(),
+                       "PRECTOTCORR": h.precipitation.groupby(day).sum(),
+                       "active": (G >= 50).groupby(day).sum()})
+    om.index = om.index.tz_localize(SITE.timezone)
+    eo = effective_irradiation(om)
+    ro = period_rollup(eo, bills)
+    rn = period_rollup(w26, bills)
+    loo = lambda r: float(np.mean(np.abs(_loo_physics(r.e_eff_total.to_numpy(), r.actual_kwh.to_numpy()))))  # noqa: E731
+    a = eo.ALLSKY_SFC_SW_DWN.rename("era5").to_frame().join(w26.ALLSKY_SFC_SW_DWN.rename("nasa"))
+    a = a.loc[bills.period_start.iloc[0].tz_localize(SITE.timezone):].dropna()
+    ta = eo.T_DAY.rename("era5").to_frame().join(w26.t_air.rename("nasa")).dropna()
+    return {"months": [b.period_start.strftime("%b") for b in bills.itertuples()],
+            "ghi_nasa": rn.ghi_mean.tolist(), "ghi_era5": ro.ghi_mean.tolist(),
+            "resid_nasa": rn.residual_pct.tolist(), "resid_era5": ro.residual_pct.tolist(),
+            "loo_nasa": loo(rn), "loo_era5": loo(ro),
+            "r_daily": float(np.corrcoef(a.era5, a.nasa)[0, 1]), "ratio": float(a.era5.sum() / a.nasa.sum()),
+            "n_days": int(len(a)), "tday_gap": float((ta.era5 - ta.nasa).mean()),
+            "daily": eo}
 
 
 def _daily_split_check(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
@@ -259,8 +302,10 @@ def _experiment(w26: pd.DataFrame, hist: pd.DataFrame, monthly: list[dict], roll
         r = roll.iloc[i]
         frozen = r.actual_kwh / (r.e_eff_total * KWP * ETA_FROZEN) - 1
         frozen0 = r.actual_kwh / (r.e_eff_total * KWP * PREREG_ORIGINAL["eta"]) - 1
+        frozen1 = r.actual_kwh / (r.e_eff_total * KWP * PREREG_AMEND1["eta"]) - 1
         rows.append({"month": m["month"], "start": m["start"], "resid": m["resid"],
                      "frozen": _r(frozen * 100, 1), "frozen_original": _r(frozen0 * 100, 1),
+                     "frozen_amend1": _r(frozen1 * 100, 1),
                      "dust": _r(wmean(d, "dust"), 1), "tcell": _r(wmean(d, "t_cell"), 1),
                      "kt": _r(wmean(d, "kt"), 3)})
     disc = pd.DataFrame(rows[:EXP_N])
@@ -348,7 +393,7 @@ def compute() -> dict:
             "poa": _r(poa_day, 3), "f_temp": _r(r.f_temp_mean, 3), "heat": _r(heat, 4),
             "geo": _r(poa_day / float(ww.ALLSKY_SFC_SW_DWN.mean()), 4),
             "exp_yield": _r(poa_day * heat * eta, 3), "act_yield": _r(gen / KWP / d, 3),
-            "t_rise": _r(float(((ww.t_cell - ww.T2M) * ww.poa).sum() / ww.poa.sum()), 1),
+            "t_rise": _r(float(((ww.t_cell - ww.t_air) * ww.poa).sum() / ww.poa.sum()), 1),
             "billed": float(b.billed_amount_inr),
             "saved": _r(tariff.cost(demand) - tariff.cost(imp - exp), 0),
             "cf_imp": _r(imp_cf, 1), "cf_exp": _r(exp_cf, 1), "cf_net": _r(imp_cf - exp_cf, 1),
@@ -456,7 +501,7 @@ def compute() -> dict:
     # The rear side's extra light is also extra heat. Rear irradiance rises by
     # gain / bifaciality relative to the front; the NOCT rise scales with it.
     dr = WHITE_GAIN / SITE.module.bifaciality
-    t_w = hist["T2M"] + (SITE.module.noct - 20) / 800 * hist["g_w"] * (1 + dr)
+    t_w = hist["t_air"] + (SITE.module.noct - 20) / 800 * hist["g_w"] * (1 + dr)
     f_w = 1 + SITE.module.temp_coeff_pmax * (t_w - 25)
     hist["gen_white"] = hist["poa"] * (1 + WHITE_GAIN) * f_w * KWP * eta
     hist["t_cell_w"] = t_w
@@ -479,8 +524,8 @@ def compute() -> dict:
         heat_tab.append({"month": calendar.month_abbr[mo],
                          "loss_now": _r((1 - (h.poa * h.f_temp).sum() / h.poa.sum()) * 100, 2),
                          "loss_white": _r((1 - (h.poa * h.f_w).sum() / h.poa.sum()) * 100, 2),
-                         "rise_now": _r(((h.t_cell - h.T2M) * h.poa).sum() / h.poa.sum(), 1),
-                         "rise_white": _r(((h.t_cell_w - h.T2M) * h.poa).sum() / h.poa.sum(), 1),
+                         "rise_now": _r(((h.t_cell - h.t_air) * h.poa).sum() / h.poa.sum(), 1),
+                         "rise_white": _r(((h.t_cell_w - h.t_air) * h.poa).sum() / h.poa.sum(), 1),
                          "cdd": _r((h.T2M - CDD_BASE).clip(lower=0).mean(), 2)})
     paint_kwh = paint_net
     paint_inr = paint_kwh * tariff.marginal_rate
@@ -640,14 +685,15 @@ def compute() -> dict:
     E = DD["events"]
     TA = _daytime_air_check(w26, bills)
     SC = _daily_split_check(w26, bills)
+    WX = _weather_crosscheck(w26, bills)
     dry = [TA["gap"][k] for k in (2, 3, 4)]
     wet = [TA["gap"][k] for k in (7, 8, 9)]
     facts.update({
         "ta_gap_dry_lo": f"{min(dry):.0f}", "ta_gap_dry_hi": f"{max(dry):.0f}", "ta_gap_may": f"{TA['gap'][5]:.0f}",
         "ta_gap_wet": f"{np.mean(wet):.0f}",
-        "ta_loss_apr_now": f"{TA['loss_now'][4]:.1f}", "ta_loss_apr_day": f"{TA['loss_day'][4]:.1f}",
-        "ta_loss_jul_now": f"{TA['loss_now'][7]:.1f}", "ta_loss_jul_day": f"{TA['loss_day'][7]:.1f}",
-        "ta_shift_max": f"{TA['shift_max']:.1f}", "ta_may_day": f"{TA['may_day']:.1f}".replace("-", "−"),
+        "ta_loss_apr_now": f"{TA['loss_24h'][4]:.1f}", "ta_loss_apr_day": f"{TA['loss_model'][4]:.1f}",
+        "ta_loss_jul_now": f"{TA['loss_24h'][7]:.1f}", "ta_loss_jul_day": f"{TA['loss_model'][7]:.1f}",
+        "ta_shift_max": f"{TA['shift_max']:.1f}", "ta_may_day": f"{TA['may_24h']:.1f}".replace("-", "−"),
         "sc_r2": f"{SC['physics']['r2'] * 100:.0f}", "sc_r2_ghi": f"{SC['ghi']['r2'] * 100:.0f}",
         "sc_r2_flat": f"{max(SC['flat']['r2'], 0) * 100:.0f}", "sc_beta": f"{SC['physics']['beta']:.2f}",
         "sc_viol": str(SC["physics"]["viol"]), "sc_n": str(SC["n"]),
@@ -689,6 +735,12 @@ def compute() -> dict:
                  "miss_heat_other": float(norm.cdf((b_heat - pdj("tcell")) / se2)),
                  "dust_sky_gap": abs(pdj("dust") - pdj("kt"))}
     X["original"] = PREREG_ORIGINAL
+    X["amend1"] = PREREG_AMEND1
+    # Second amendment: the current forecasts (pdj) are reported but too close to separate, so the
+    # only standing tests are (a) a Nov->Feb fall of 5 points or more counts for dust, and (b)
+    # whether Dec-Jan stays inside the model's normal scatter (|mean| <= 2 x se).
+    X["rule2"] = {"spread": max(pdj(k) for k in ("dust", "kt", "tcell")) - min(pdj(k) for k in ("dust", "kt", "tcell")),
+                  "band": 2 * se2}
 
     def verdict(mean, fall, below, above):
         if fall is not None and fall >= 5:
@@ -701,12 +753,16 @@ def compute() -> dict:
         def fall(k):
             return nov[0][k] - feb[0][k] if nov and feb else None
         m_new = float(np.mean([o["frozen"] for o in dj]))
+        m_a1 = float(np.mean([o["frozen_amend1"] for o in dj]))
         m_old = float(np.mean([o["frozen_original"] for o in dj]))
         X["verdict"] = {
-            "amended": "heat" if m_new > b_heat else ("dust" if (fall("frozen") or 0) >= 5 else "not heat"),
+            "amended2": "dust" if (fall("frozen") or 0) >= 5 else (
+                "within normal scatter" if abs(m_new) <= 2 * se2 else "outside normal scatter"),
+            "amended1": "heat" if m_a1 > PREREG_AMEND1["heat_above"] else (
+                "dust" if (fall("frozen_amend1") or 0) >= 5 else "not heat"),
             "original": verdict(m_old, fall("frozen_original"), PREREG_ORIGINAL["dust_below"],
                                 PREREG_ORIGINAL["heat_above"]),
-            "mean_amended": m_new, "mean_original": m_old}
+            "mean_amended2": m_new, "mean_amended1": m_a1, "mean_original": m_old}
     po = PREREG_ORIGINAL
     facts.update({
         "b_heat": sg(b_heat, 1), "rule_se": f"{se2:.1f}", "pdj_other": sg(other, 1),
@@ -716,7 +772,8 @@ def compute() -> dict:
         "o_pdj_dust": sg(po["pdj_dust"], 1), "o_pdj_kt": sg(po["pdj_kt"], 1), "o_pdj_tcell": sg(po["pdj_tcell"], 1),
         "o_rho_dust": sg(po["rho"]["dust"]), "o_rho_tcell": sg(po["rho"]["tcell"]), "o_rho_kt": sg(po["rho"]["kt"]),
         "o_p_kt": f"{po['p']['kt']:.3f}",
-        "amend_date": "18 November 2026", "eta_frozen_4": f"{ETA_FROZEN:.4f}",
+        "amend_date": "18 November 2026", "amend2_date": "24 November 2026", "eta_frozen_4": f"{ETA_FROZEN:.4f}",
+        "spread2": f"{X['rule2']['spread']:.1f}", "band2": f"{X['rule2']['band']:.1f}",
         "prereg_date": "8 November 2026", "eta_frozen": f"{ETA_FROZEN:.3f}", "exp_n": str(EXP_N),
         "dust_mm": f"{DUST_RAIN_MM:.0f}", "exp_sd": f"{X['sd']:.1f}",
         **{f"rho_{k}": sg(T[k]["rho"]) for k in T},
@@ -736,7 +793,7 @@ def compute() -> dict:
     return {
         "experiment": X,
         "monthly": monthly, "daily": daily, "models": models, "daily_demand": DD,
-        "daytime_air": TA, "daily_split": SC,
+        "daytime_air": TA, "daily_split": SC, "weather_xcheck": WX,
         "fit": {"a": a, "c": c, "r2": r2, "sd": sd, "a7": a7, "c7": c7, "sep_pred": sep_pred,
                 "loo": [_r(v, 1) for v in loo_sun]},
         "forecast": fc, "backtest": [{"year": int(k), "kwh": _r(v, 0)} for k, v in annual.items()],

@@ -37,7 +37,7 @@ site/archive/index.html        the long technical article, frozen 18 Nov 2026 (d
 site/cities/index.html         twelve-cities page, frozen (do not edit)
 article/archive/               archived article as blog.md, PDF, figures, references.json
 app/streamlit_app.py           interactive explorer
-tests/                         39 tests; test_site.py keeps page and data.json in step
+tests/                         41 tests; test_site.py keeps page and data.json in step
 ```
 
 Prose numbers that will change belong in data.json with a data-k binding; add the field in
@@ -45,7 +45,7 @@ update_data.py. Historical facts (e.g. "March covered 29 days") may be typed.
 
 ## Site facts
 
-In `config.py`. 3.0 kWp, commissioned 2026-02-08, Waaree BiN-01 bifacial TOPCon
+In `config.py`. 3.0 kWp, commissioned 2026-02-09 (the net meter was read on 8 Feb; panels live on the 9th), Waaree BiN-01 bifacial TOPCon
 (γ = −0.30 %/°C, NOCT 43 °C, bifaciality 0.80). **Panels are modelled at 12°, facing south.**
 The article has one short tilt paragraph (owner asked, 20 Nov): data fits 10–15° best, and the
 conclusions hold from 8° to 20°. Do not change the model's tilt without a measurement. Ground albedo 0.12 (dark concrete). TPCODL domestic LT
@@ -68,20 +68,23 @@ import was +0.24–0.39 kWh/day high (+1.3% over 1–13 Nov). daily_generation.c
 `gen_source`/`imp_source`: exact table values for 13/14–20 Nov, earlier Nov scaled to the meter
 totals, Oct 21–31 raw chart reads. Prefer the table (exact) over the chart whenever available.
 
-## Data state as of 2026-11-18 (through the October bill)
+## Data state as of 2026-11-24 (through the October bill)
 
-Nine billing periods, 2026-02-08 → 2026-10-31, 266 days (CORRECTED dates, see below). Cumulative: generation 3181.41,
+Nine billing periods, 2026-02-09 → 2026-10-31, 265 days (CORRECTED dates, see below). Cumulative: generation 3181.41,
 import 5163.79, export 1362.35 kWh. All periods reconcile against `meter_readings.csv`.
 
 **Billing dates are corrected (2026-11-18).** The bills print reading dates that are wrong. Daily
 portal data (`daily_meter.csv`, 263 days, 12–13 Oct missing) reconciles to every complete period
-within 0.01 kWh only on these periods: Feb = 8 Feb–2 Mar (23 d), Mar = 3–31 Mar (29 d, not 31),
+within 0.01 kWh only on these periods: Feb = 9 Feb–2 Mar (22 d), Mar = 3–31 Mar (29 d, not 31),
 then each calendar month (printed dates are one day late). `bills.csv` keeps `printed_start` /
 `printed_end`; `meter_readings.csv` uses the corrected dates. `loaders.reconcile_daily` and
 `test_daily_portal_reconciles_on_corrected_dates` prove it. Portal dates are right: daily export
 correlates best with same-day GHI. Assumed: the generation meter is read on the same visit (fit
 improves on corrected dates: R² 0.91→0.93, physics LOO 4.7→3.8%). A new bill: shift its printed
 dates the same way and confirm against portal data before adding it.
+**February starts 9 Feb (2026-11-24).** The portal's first day is 9 Feb and the panels went live
+that day; the bill's 8 Feb reading adds 3.5 kWh of import the portal does not have (the test
+expects exactly that). Counting 8 Feb as a generating day made Feb look −5.7%; it is 0.0%.
 
 Weather files: `raw/nasa_power_daily.csv` (billed days, complete through 2026-11-01, refreshed
 2026-11-07), `raw/nasa_power_daily_2016_2025.csv` (ten weather-years),
@@ -89,49 +92,64 @@ Weather files: `raw/nasa_power_daily.csv` (billed days, complete through 2026-11
 NASA revises recent months: June 2026 changed ~2%, and on the 2026-11-07 refresh July rose
 4.8% and August 8.7%. Re-download the
 latest months before trusting them, and keep that caveat in the article.
+Sunlit-hours temperature: `raw/nasa_power_daytemp.csv` (2026) and `..._2016_2025.csv`, from NASA
+hourly via `weather.py --daytime`: t_mean, t_cs (weighted by clear-sky sun), t_sun (weighted by
+hourly all-sky sun). `physics.load_daily` joins it as T_DAY (t_sun; t_cs + mean gap where missing).
+Second source: `raw/openmeteo_hourly_2026.csv` (ECMWF ERA5 via Open-Meteo archive API, hourly
+GHI/temperature/rain, 1 Feb – 23 Nov 2026). Cross-check only, never a model input.
 
 ## Models
 
-1. **Sunlight line** — gen/day = a·GHI + b (a ≈ 2.17, b ≈ 1.92, R² 0.93), LOO mean miss 5.1%.
+1. **Sunlight line** — gen/day = a·GHI + b (a ≈ 2.21, b ≈ 1.77, R² 0.91), LOO mean miss 5.5%.
    Out-of-sample: the published typical-October forecast (PUBLISHED_OCT_FORECAST, 389) vs
-   384 metered (−1.1%); the line fitted Feb–Sep with October weather: 379 (+1.5%).
-   Feb under- (5%) and May over-predicted (15%): geometry and heat explain the opposite signs;
+   384 metered (−1.1%).
+   Feb under- (9.5%) and May over-predicted (16%): geometry and heat explain the opposite signs;
    May's extra is its real shortfall.
 2. **Physics** — E = POA(12°, Erbs daily split) × f_temp × kWp × η. Cell temperature follows
    NOCT: T_cell = T_air + (NOCT−20)/800 × G, G the energy-weighted mean irradiance of the day
-   (π²·POA/(8·day length)). η = median of the nine periods (≈0.919), so residuals are
-   *relative* health only. Used for residuals and for the typical-year forecast run over
-   2016–2025 weather. Its leave-one-out miss (3.8%) is the best of the set (it was 6.7% before
-   NASA revised Jul/Aug, 4.7% before the date correction).
+   (π²·POA/(8·day length)); T_air is SUNLIT-HOURS air temperature (T_DAY), since 24 Nov.
+   η = median of the nine periods (≈0.929), so residuals are *relative* health only. Used for
+   residuals and for the typical-year forecast run over 2016–2025 weather. Its leave-one-out
+   miss (3.1%) is the best of the set (6.7% before NASA revised Jul/Aug, 4.7% before the date
+   correction, 3.8% before the 9 Feb start and sunlit-hours temperature).
 
 Feature selection was done by leave-one-out, not intuition. On the corrected dates adding
-temperature HELPS (4.3% vs 5.1%); rain still hurts (7.3%). On the printed dates temperature looked
+temperature HELPS (4.9% vs 5.5%); rain still hurts (8.3%). On the printed dates temperature looked
 useless; the article tells that as a lesson. Do not add features without re-running that
 comparison (`story.compute()["models"]`).
 
 ## Findings that hold (n = 9)
 
-- Sunlight explains 93% of month-to-month generation.
-- Residuals: May ≈ −9% is the only clear shortfall; Feb −5.7% (partly the part-day 8 Feb);
-  Oct −4.7%; March +1.2%. March's old −7% was the 31-vs-29-day error. Never call March a shortfall.
-  May: heat or dust; bills cannot separate them. Jul +4%, Aug −1% after NASA's revision. The old +7–10% and its "diffuse split"
+- Sunlight explains 91% of month-to-month generation.
+- Residuals (NASA weather): May −8.6% is the only clear shortfall; Feb 0.0% (from 9 Feb);
+  Oct −5.0%; March +2.0%, Apr +2.8%. March's old −7% was the 31-vs-29-day error. Never call March a shortfall.
+  May: heat or dust; bills cannot separate them. Jul +3.8%, Aug −1.1% after NASA's revision. The old +7–10% and its "diffuse split"
   explanation were provisional-data artefacts; the article says so. Do not bring them back.
 - July–August 2026 were ~19–21% darker than normal, darker than any year 2016–2025. Do not
   project from 2026 weather.
-- Typical year ≈ 4,544 kWh (Nov 2026 – Oct 2027); 2016–2025 weather gives 4,280–4,670. The line
-  gives ~4,375.
+- Typical year ≈ 4,536 kWh (Nov 2026 – Oct 2027); 2016–2025 weather gives 4,273–4,660. The line
+  gives ~4,402.
+- Weather cross-check (`weather_xcheck`, ERA5): daily r 0.85 with NASA; ERA5 +10% sunlight
+  overall, ~+21% Jul–Sep; sunlit-hours air ~1 °C cooler (3–4 °C in Apr–May). Through the same model
+  ERA5 makes May normal (+0.8%) and Jul–Sep 5–9% short; physics LOO 4.5% (ERA5) vs 3.1% (NASA).
+  ERA5 overestimates sunlight under cloud (Urraca et al. 2018), so NASA stays; but the article
+  says the May shortfall depends on the weather source. Never call May settled.
+- Best days: metered best 21 Oct 15.7 kWh. Before 21 Oct daily generation is an ESTIMATE (bill
+  total shared by the model's daily expectation; `daily[].est`), best early Mar / early Apr
+  ~18 kWh. Exact export floor: 2 Apr 11.2 kWh; biggest export 16 May 12.1 (house empty).
+- Peak sun hours = daily kWh/m². 2026 May 6.19 (best, +3% vs typical); tilt adds ~9% in Dec,
+  loses ~3% in Jun. Generating window (ERA5 hours ≥ 50 W/m²) 10–12 h/day.
 - White roof: +12% light (≈540 kWh). Heat is two bounds: model says extra rear light warms cells
   ~2.6 °C (April); cooler surroundings take back ~1.3 °C (Mahmood 2023, measured on MONOFACIAL
-  panels). Net ≈ +1.3 °C, heat cost 16–36 kWh, net gain 509–530 kWh (article uses 509). The
+  panels). Net ≈ +1.3 °C, heat cost 16–36 kWh, net gain 508–529 kWh (article uses 508). The
   warming is a MODEL result: no cited source measures bifacial cells over dark vs white roof.
   Never write "field tests show the panels run warmer".
 - Demand rose ~75% per day Feb→Jun (20→35 kWh/day). Bills rose because of demand.
-- Temperature input is NASA's 24-h MEAN AIR temperature (not panel, not daytime). NOCT converts
-  air to cell. Sun-weighted daytime air (`raw/nasa_power_daytemp_2026.csv`, from hourly data via
-  `weather.py --daytime`) is ~6 °C above the mean Feb–Apr, 5 May, 2 monsoon; heat loss Apr
-  7.0→8.8%. Sensitivity only (`daytime_air`): residuals move ≤0.9 pt, May −8.5%. Model keeps the
-  24-h mean to match the ten-year files; the article admits heat losses read low. Don't swap the
-  model input without also redoing 2016–2025 and amending the pre-registration.
+- Temperature input (since 24 Nov) is SUNLIT-HOURS AIR temperature: NASA hourly T2M weighted by
+  hourly sunlight, both for 2026 and for the 2016–2025 forecast weather. Not panel temperature;
+  NOCT converts air to cell. It is ~6 °C above the 24-h mean Feb–Apr, ~5 May, ~2 monsoon; heat
+  loss Apr 7.0 (24-h) → 8.8%. `daytime_air` re-runs the old 24-h version: residuals move ≤0.9 pt,
+  May −8.9%. Household DEMAND still uses the 24-h mean (AC runs day and night).
 - Daily corroboration (`daily_split`): within-month, modelled daily gen explains 44% of export
   swings (even split 0%, GHI 43%); only 1/262 days export > modelled gen; slope 0.54 (attenuation
   from single-day satellite error and/or sunny-day self-use, inseparable). Daily data cannot
@@ -153,7 +171,7 @@ comparison (`story.compute()["models"]`).
   contradicts IMD station data (Kumar 2023); flagged, never used.
 - Lifetime: datasheet warranty 99% after year 1, 87.4% after year 30 (~0.4%/yr), over 30 years.
 
-## Pre-registered experiment (registered 2026-11-08, AMENDED 2026-11-18) — do not edit either rule
+## Pre-registered experiment (registered 2026-11-08, AMENDED 2026-11-18 and 2026-11-24) — do not edit any rule
 
 Dust vs heat vs sky as the driver of residuals. Discovery set = first nine months (EXP_N), frozen.
 Proxies are sunlight-weighted per period: dust = days since rain ≥ 5 mm, cell temperature,
@@ -167,17 +185,24 @@ noise (gap 1.8, ±3.0), so the amended rule only tests heat: Dec–Jan mean resi
 Misclassification ~26% each way; the article says so. Score BOTH rules from `experiment["outcome"]`
 (`frozen` and `frozen_original`); `experiment["verdict"]` appears when Dec and Jan are in. Never
 refit. `test_preregistered_winter_test_is_frozen` guards both. Report the verdicts whichever way.
+AMENDMENT 2 (2026-11-24, still before any winter bill; PREREG_AMEND1 keeps amendment 1 verbatim):
+the 9 Feb start and sunlit-hours temperature give ETA_FROZEN 0.9289 and ρ dust +0.03 (p .54),
+heat −0.10 (.41), sky −0.28 (.23). Forecasts dust +1.1, sky −1.4, heat +1.4: spread 2.8 against a
+2-se band of ~5.6, so NO attribution is attempted. Remaining rules: Nov→Feb fall ≥ 5 points →
+dust; Dec–Jan mean within ±2·se → "within normal scatter", else "outside". Score all three rules
+(`frozen`, `frozen_amend1`, `frozen_original`; `verdict` keys amended2 / amended1 / original).
 
 ## Research page: same roof, twelve cities (2026-11-08)
 
-`cities.py`: the Bhubaneswar array (12° S, albedo 0.12, η = story.ETA_FROZEN, 0.9186) run through NASA POWER 2016–2025 for
+`cities.py`: the Bhubaneswar array (12° S, albedo 0.12, η = PREREG_AMEND1 eta 0.9186, 24-h mean air
+temperature — the inputs at freeze; it does NOT follow the live model) run through NASA POWER 2016–2025 for
 12 city centres (`data/cities.csv`, `data/raw/cities/`). Hypothesis written first: monsoon cloud
 decides yield more than heat. Tests: (a) sun spread ≥ 2× heat spread — supported (7.4% vs 0.6%);
 (b) Jun–Sep > 50% of between-city variance in panel sunlight — rejected (15%; winter 43%, pre 30%);
 (c) yield ranks more with monsoon sun than heat loss — rejected (+0.47 vs +0.64; dry months +0.89).
 Decomposition of ln GHI into latitude / haze (clear-sky ÷ TOA) / cloud (all-sky ÷ clear-sky):
 annual 28/42/30%, dry months 43/39/18%. Ahmedabad 5,230 top, Kolkata 4,311 last, Bhubaneswar 10th
-(within 0.1% of the article's 4,544). Tilt = latitude keeps the ranking (ρ 0.99). "Winter air
+(within 0.1% of the article's 4,544 at freeze, ARTICLE_YEAR_AT_FREEZE). Tilt = latitude keeps the ranking (ρ 0.99). "Winter air
 clarity separates cities" is a NEW hypothesis from the data, not a tested result; say so.
 Settled-dust soiling is not modelled. No money on this page, kWh only.
 
@@ -226,9 +251,11 @@ Self-sufficiency and bill offset are different numbers; prose must say which.
 
 ## Article and site direction
 
-The current article is the SIMPLE version for a general reader: plain words, five charts
-(per-day monthly bars + forecast, sunlight scatter, daily meter vs model, where the electricity
-goes, demand vs temperature), a month table, a short "what we got wrong" list. Technical depth
+The current article is the SIMPLE version for a general reader: plain words, ten charts
+(per-day monthly bars + forecast, sunlight scatter, peak sun hours by month, daily meter vs
+models, calendar of daily generation, two models held out, where the electricity goes, demand
+vs temperature, panel temperature, residuals under NASA vs ERA5), a month table, a short "what
+we got wrong" list. Technical depth
 lives in the archive. Writing: plain, first-person plural, hunch → test → result. Short direct sentences; no
 em-dash asides or stock phrases. Every chart has a one-line caption saying what it shows.
 Every claim from outside this data links its source in the footer. No to-do lists or

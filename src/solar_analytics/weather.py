@@ -88,7 +88,7 @@ def refresh(start: str, end: str, path: Path | None = None) -> Path:
 
 if __name__ == "__main__":
     if sys.argv[1] == "--daytime":
-        out = RAW_DIR / "nasa_power_daytemp_2026.csv"
+        out = RAW_DIR / "nasa_power_daytemp.csv"
         fetch_daytime_air(*sys.argv[2:4]).to_csv(out)
         print(f"wrote {out}")
     else:

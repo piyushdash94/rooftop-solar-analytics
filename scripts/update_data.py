@@ -22,8 +22,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from solar_analytics import physics  # noqa: E402
-from solar_analytics.config import SITE  # noqa: E402
-from solar_analytics.loaders import load_daily_meter  # noqa: E402
+from solar_analytics.config import RAW_DIR, SITE  # noqa: E402
+from solar_analytics.loaders import load_bills, load_daily_meter  # noqa: E402
 from solar_analytics.story import ETA_FROZEN, PUBLISHED_OCT_FORECAST, compute  # noqa: E402
 
 OUT = ROOT / "site" / "data.json"
@@ -49,9 +49,32 @@ def main() -> None:
     d["model"] = d.e_eff * SITE.kwp * ETA_FROZEN
     fa, fc0 = float(f["fit_a"]), float(f["fit_c"])
     d["line"] = fa * d.ALLSKY_SFC_SW_DWN + fc0          # the sunlight regression, applied day by day
-    daily = [{"d": i.strftime("%Y-%m-%d"), "gen": r(x.generation_kwh), "model": r(x.model), "line": r(x.line),
-              "imp": r(x.import_kwh), "exp": r(x.export_kwh), "sun": r(x.ALLSKY_SFC_SW_DWN, 2),
+    # before the solar meter's daily readings, estimate each day: the month's METERED total shared
+    # out in proportion to the model's day-by-day expectation (never used to fit anything)
+    bills = load_bills()
+    d["est"] = np.nan
+    for b in bills.itertuples():
+        win = d.loc[b.period_start:b.period_end]
+        d.loc[win.index, "est"] = b.generation_kwh * win.model / win.model.sum()
+    d.loc[d.generation_kwh.notna(), "est"] = np.nan
+    daily = [{"d": i.strftime("%Y-%m-%d"), "gen": r(x.generation_kwh), "est": r(x.est), "model": r(x.model),
+              "line": r(x.line), "imp": r(x.import_kwh), "exp": r(x.export_kwh), "sun": r(x.ALLSKY_SFC_SW_DWN, 2),
               "rain": r(x.PRECTOTCORR)} for i, x in d.iterrows()]
+
+    # ---- best days: metered (solar meter), estimated (bill shared by the model), and the
+    #      biggest export days, which are exact and a floor on that day's generation
+    day = lambda i: i.strftime("%-d %b")  # noqa: E731
+    top_m = d.generation_kwh.dropna().nlargest(5)
+    top_e = d.est.dropna().nlargest(5)
+    top_x = d.export_kwh.dropna().nlargest(5)
+    best = {"metered": [{"d": day(i), "kwh": r(v)} for i, v in top_m.items()],
+            "estimated": [{"d": day(i), "kwh": r(v)} for i, v in top_e.items()],
+            "export": [{"d": day(i), "kwh": r(v)} for i, v in top_x.items()],
+            "est_max_month": top_e.index[0].strftime("%B"),
+            "worst_metered": {"d": day(d.generation_kwh.idxmin()), "kwh": r(d.generation_kwh.min(), 2)}}
+    by_mo = d.generation_kwh.fillna(d.est).groupby(d.index.month)
+    best["month_best"] = [{"m": pd.Timestamp(2026, k, 1).strftime("%b"), "max": r(g.max()), "mean": r(g.mean())}
+                          for k, g in by_mo]
 
     both = d.dropna(subset=["generation_kwh", "model", "line"])
     clear = both[both.ALLSKY_SFC_SW_DWN >= 4]
@@ -118,6 +141,55 @@ def main() -> None:
     tests = [{"label": "October", "kind": "published forecast", "fc": round(PUBLISHED_OCT_FORECAST),
               "actual": r(B["monthly"][-1]["gen"], 0) if B["monthly"][-1]["month"] == "Oct" else None}]
 
+    # ---- peak sun hours by month: daily sunlight in kWh/m² equals the hours of full 1 kW/m² sun.
+    #      Ground and panel plane; 2026 (NASA, and ERA5 as a cross-check) against 2016-2025.
+    hist = physics.effective_irradiation(physics.load_daily(RAW_DIR / "nasa_power_daily_2016_2025.csv"))
+    hist.index = hist.index.tz_localize(None)
+    yr = hist.ALLSKY_SFC_SW_DWN.groupby([hist.index.year, hist.index.month]).mean().unstack()
+    yp = hist.poa.groupby([hist.index.year, hist.index.month]).mean().unstack()
+    WX = B["weather_xcheck"]
+    e5 = WX["daily"].copy()
+    e5.index = e5.index.tz_localize(None)
+    live = slice(bills.period_start.iloc[0], bills.period_end.iloc[-1])
+    w26, e26 = w.loc[live], e5.loc[live]
+    mo = lambda s: s.groupby(s.index.month).mean()  # noqa: E731
+    g26, p26, gE, act = mo(w26.ALLSKY_SFC_SW_DWN), mo(w26.poa), mo(e26.ALLSKY_SFC_SW_DWN), mo(e26.active)
+    psh = [{"m": pd.Timestamp(2026, k, 1).strftime("%b"), "typ": r(yr[k].mean(), 2), "lo": r(yr[k].min(), 2),
+            "hi": r(yr[k].max(), 2), "typ_poa": r(yp[k].mean(), 2),
+            "nasa": r(g26.get(k), 2), "poa": r(p26.get(k), 2), "era5": r(gE.get(k), 2), "active": r(act.get(k))}
+           for k in range(1, 13)]
+    pk = [x for x in psh if x["nasa"] is not None]
+    sun = {"months": psh,
+           "best": max(pk, key=lambda x: x["nasa"])["m"], "best_v": max(x["nasa"] for x in pk),
+           "worst": min(pk, key=lambda x: x["nasa"])["m"], "worst_v": min(x["nasa"] for x in pk),
+           "may_vs_typ": r((psh[4]["nasa"] / psh[4]["typ"] - 1) * 100, 0),
+           "dec_gain": r((psh[11]["typ_poa"] / psh[11]["typ"] - 1) * 100, 0),
+           "jun_loss": r((1 - psh[5]["typ_poa"] / psh[5]["typ"]) * 100, 0),
+           "active_lo": r(min(x["active"] for x in pk), 0), "active_hi": r(max(x["active"] for x in pk), 0)}
+
+    # ---- temperature inside the generating hours (what the heat loss now uses) vs the 24-h mean
+    TA = B["daytime_air"]
+    tmo = mo(w26.t_cell)
+    temps = [{"m": pd.Timestamp(2026, k, 1).strftime("%b"), "t24": r(TA["t_24"][k]), "tday": r(TA["t_air"][k]),
+              "tcell": r(tmo[k]), "loss": r(TA["loss_model"][k]), "loss24": r(TA["loss_24h"][k]),
+              "era5": r(mo(e26.T_DAY).get(k))} for k in sorted(TA["t_air"]) if k in tmo.index and 2 <= k <= 10]
+    hot = max(temps, key=lambda x: x["loss"])
+    heat = {"months": temps, "hot": hot["m"], "hot_loss": hot["loss"], "hot_loss24": hot["loss24"],
+            "hot_tcell": hot["tcell"], "hot_tday": hot["tday"],
+            "gap_dry": r(np.mean([TA["gap"][k] for k in (2, 3, 4)])), "gap_wet": r(np.mean([TA["gap"][k] for k in (7, 8, 9)])),
+            "shift_max": r(TA["shift_max"]), "may_24h": r(TA["may_24h"]),
+            "era5_gap": r(-WX["tday_gap"]), "era5_apr": r(TA["t_air"][4] - mo(e26.T_DAY)[4])}
+
+    # ---- the second weather source, month by month
+    xr = {m: (a, b2) for m, a, b2 in zip(WX["months"], WX["resid_nasa"], WX["resid_era5"], strict=True)}
+    xcheck = {"months": [{"m": m, "nasa": r(a, 2), "era5": r(b2, 2), "rn": r(xr[m][0]), "re": r(xr[m][1])}
+                         for m, a, b2 in zip(WX["months"], WX["ghi_nasa"], WX["ghi_era5"], strict=True)],
+              "r": r(WX["r_daily"], 2), "more": r((WX["ratio"] - 1) * 100, 0), "n": WX["n_days"],
+              "loo_nasa": r(WX["loo_nasa"]), "loo_era5": r(WX["loo_era5"]),
+              "may_era5": r(xr["May"][1]), "monsoon_era5_lo": r(min(xr[m][1] for m in ("Jul", "Aug", "Sep"))),
+              "monsoon_era5_hi": r(max(xr[m][1] for m in ("Jul", "Aug", "Sep"))),
+              "monsoon_more": r(np.mean([WX["ghi_era5"][i] / WX["ghi_nasa"][i] - 1 for i in (5, 6, 7)]) * 100, 0)}
+
     hinge = B["daily_demand"]
     out = {
         "updated": date.today().isoformat(),
@@ -135,7 +207,8 @@ def main() -> None:
                      "gen_days": int(gen.generation_kwh.notna().sum()),
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.index.max().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
-        "monthly": monthly, "forecast": fc, "daily": daily,
+        "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
+        "xcheck": xcheck,
         "hinge": {"base": r(hinge["base"]), "slope": r(hinge["slope"]), "tb": r(hinge["tb"]),
                   "points": [{"t": p["t"], "y": p["y"], "e": p["e"]} for p in hinge["points"]]},
     }

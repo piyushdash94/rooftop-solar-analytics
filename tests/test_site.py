@@ -49,7 +49,7 @@ def test_daily_generation_is_used(data):
 
 
 def test_charts_and_theme():
-    assert HTML.count('class="plot') == 6
+    assert HTML.count('class="plot') == 10
     assert "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.1/plotly-cartesian.min.js" in HTML
     assert "prefers-color-scheme: dark" not in HTML
     assert '<meta name="color-scheme" content="light">' in HTML
@@ -75,3 +75,15 @@ def test_default_text_matches_data(data):
     correctly even if data.json fails to load. Run scripts/update_data.py, then sync defaults."""
     for k, txt in re.findall(r'data-k="([\w.]+)">([^<]*)<', HTML):
         assert txt == _jsfmt(_get(data, k)), f"{k}: page says {txt!r}"
+
+
+def test_new_charts_have_their_data(data):
+    """Peak sun hours, the calendar, panel temperature and the weather cross-check read data.json.
+    Every day up to the last bill is either metered or estimated, never both."""
+    D = data
+    assert len(D["sun"]["months"]) == 12 and all(m["typ"] for m in D["sun"]["months"])
+    billed = [x for x in D["daily"] if x["d"] <= "2026-10-31"]
+    assert all((x["gen"] is None) != (x["est"] is None) for x in billed)
+    assert D["heat"]["months"][0]["m"] == "Feb"
+    assert all(m["tday"] > m["t24"] for m in D["heat"]["months"])
+    assert len(D["xcheck"]["months"]) == len(D["monthly"])
