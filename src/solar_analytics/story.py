@@ -415,16 +415,22 @@ def compute() -> dict:
     loo_sun = _loo(x[:, None], y, days, actual)
 
     # ---------------------------------------------------------------- which features earn a place
-    T = M.tmean.to_numpy(float)
+    # Temperature as the physics model sees it: air during generating hours. The 24-hour mean is
+    # kept as a second row only to show why it once looked useful: it is coldest in February, when
+    # the tilt's winter gain makes the line fall short, so it stands in for the season, not heat.
+    T24 = M.tmean.to_numpy(float)
     rain_day = (M.rain / M.days).to_numpy(float)
     e_tot = roll.e_eff_total.to_numpy(float)
-    poa_only = []
+    poa_only, t_gen = [], []
     for b in bills.itertuples():
         win = w26.loc[str(b.period_start.date()):str(b.period_end.date())]
         poa_only.append(win["poa"].sum() / (win["poa"].notna().sum() / b.days))
+        t_gen.append(win["t_air"].mean())
+    T = np.array(t_gen, float)
     candidates = [
         ("Sunlight only", "gen/day = a·sun + b", 2, _loo(x[:, None], y, days, actual)),
         ("Sunlight + temperature", "gen/day = a·sun + b·T + c", 3, _loo(np.c_[x, T], y, days, actual)),
+        ("Sunlight + 24-hour temperature", "gen/day = a·sun + b·T24 + c", 3, _loo(np.c_[x, T24], y, days, actual)),
         ("Sunlight + rain", "gen/day = a·sun + b·rain + c", 3, _loo(np.c_[x, rain_day], y, days, actual)),
         ("Rain only", "gen/day = a·rain + b", 2, _loo(rain_day[:, None], y, days, actual)),
         ("Temperature only", "gen/day = a·T + b", 2, _loo(T[:, None], y, days, actual)),

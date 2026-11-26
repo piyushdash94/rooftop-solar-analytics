@@ -113,9 +113,12 @@ GHI/temperature/rain, 1 Feb – 23 Nov 2026). Cross-check only, never a model in
    miss (3.1%) is the best of the set (6.7% before NASA revised Jul/Aug, 4.7% before the date
    correction, 3.8% before the 9 Feb start and sunlit-hours temperature).
 
-Feature selection was done by leave-one-out, not intuition. On the corrected dates adding
-temperature HELPS (4.9% vs 5.5%); rain still hurts (8.3%). On the printed dates temperature looked
-useless; the article tells that as a lesson. Do not add features without re-running that
+Feature selection was done by leave-one-out, not intuition. Heat helps through PHYSICS (datasheet
+γ, nothing fitted): panel-plane sun 3.4% → × heat 3.1%. As a free regression term, generating-hours
+temperature HURTS (6.1% vs 5.5%); the 24-h mean seems to help (4.9%) only as a season proxy
+(coldest in Feb, when the tilt's winter gain makes the line fall short). The page says so; the
+"Sunlight + temperature" row uses generating-hours temperature, the 24-h row is kept for the
+lesson. Rain still hurts (8.3%). On the printed dates temperature looked useless. Do not add features without re-running that
 comparison (`story.compute()["models"]`).
 
 ## Findings that hold (n = 9)

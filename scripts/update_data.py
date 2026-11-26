@@ -112,6 +112,8 @@ def main() -> None:
         "line": {"mae": r(line_m["mae"]), "worst": r(line_m["worst"]), "year": f["reg_total"]},
         "phys": {"mae": r(phys_m["mae"]), "worst": r(phys_m["worst"]), "year": f["fc_total"]},
         "temp_mae": r(mods["Sunlight + temperature"]["mae"]), "rain_mae": r(mods["Sunlight + rain"]["mae"]),
+        "temp24_mae": r(mods["Sunlight + 24-hour temperature"]["mae"]),
+        "poa_mae": r(mods["Physics: panel-plane sun"]["mae"]),
     }
 
     # ---- months: billed periods, then the current month to date from daily generation

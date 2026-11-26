@@ -54,10 +54,15 @@ def test_september_out_of_sample_close(B):
     assert abs(sep["gen"] / B["fit"]["sep_pred"] - 1) < 0.05
 
 
-def test_temperature_helps_rain_does_not(B):
-    """On the corrected dates heat carries information sunlight does not; rain only repeats it."""
+def test_heat_helps_only_through_physics_rain_never(B):
+    """The datasheet heat loss improves the physics model. As a free regression term the
+    generating-hours temperature does not help; the 24-hour mean seems to, but only as a stand-in
+    for the season (coldest in February, when the tilt's winter gain makes the line fall short).
+    Rain only repeats what sunlight already says."""
     m = {x["name"]: x["mae"] for x in B["models"]}
-    assert m["Sunlight + temperature"] < m["Sunlight only"]
+    assert m["Physics: panel-plane sun × heat"] < m["Physics: panel-plane sun"]
+    assert m["Sunlight + temperature"] > m["Sunlight only"]
+    assert m["Sunlight + 24-hour temperature"] < m["Sunlight only"]
     assert m["Sunlight only"] <= m["Sunlight + rain"]
     assert m["Rain only"] > m["Sunlight only"]
     assert m["Physics: panel-plane sun × heat"] == min(m.values())
