@@ -54,6 +54,19 @@ def test_september_out_of_sample_close(B):
     assert abs(sep["gen"] / B["fit"]["sep_pred"] - 1) < 0.05
 
 
+def test_blind_daily_test_beats_naive_rules(B):
+    """Fitted only on bills that no daily reading touches, both models beat persistence by a wide
+    margin, and the regression's near-zero total hides clear-day under- and cloudy-day
+    over-prediction (its intercept never reaches zero on a dark day)."""
+    H = B["holdout"]
+    assert H["train_bills"] == 8 and H["physics"]["n"] >= 30
+    assert H["physics"]["mae"] < 0.5 * H["persistence"]["mae"]
+    assert H["line"]["mae"] < 0.6 * H["persistence"]["mae"]
+    assert abs(H["physics"]["bias"]) < 6
+    assert H["line"]["clear_bias"] < 0 < H["line"]["cloudy_bias"]
+    assert H["line"]["cloudy_bias"] > H["physics"]["cloudy_bias"]
+
+
 def test_heat_helps_only_through_physics_rain_never(B):
     """The datasheet heat loss improves the physics model. As a free regression term the
     generating-hours temperature does not help; the 24-hour mean seems to, but only as a stand-in

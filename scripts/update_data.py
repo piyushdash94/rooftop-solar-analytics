@@ -192,6 +192,19 @@ def main() -> None:
               "monsoon_era5_hi": r(max(xr[m][1] for m in ("Jul", "Aug", "Sep"))),
               "monsoon_more": r(np.mean([WX["ghi_era5"][i] / WX["ghi_nasa"][i] - 1 for i in (5, 6, 7)]) * 100, 0)}
 
+    # ---- blind daily test: models fitted only on the bills before the first daily reading
+    H = B["holdout"]
+    sg1 = lambda v: f"{v:+.0f}%".replace("-", "−")  # noqa: E731
+    holdout = {k: {"bias": r(H[k]["bias"]), "bias_s": sg1(H[k]["bias"]), "mae": r(H[k]["mae"]),
+                   "r2": r(H[k]["r2"] * 100, 0)} for k in ("physics", "line", "persistence", "typical")}
+    for k in ("physics", "line"):
+        holdout[k].update({"clear_s": sg1(H[k]["clear_bias"]), "cloudy_s": sg1(H[k]["cloudy_bias"])})
+    holdout.update({"n": H["physics"]["n"], "train_bills": H["train_bills"], "skill": r(H["skill"] * 100, 0),
+                    "n_clear": H["n_clear"], "n_cloudy": H["n_cloudy"],
+                    "roll_n": H["rolling"]["n"], "roll_fit": r(H["rolling"]["daily_fit_mae"]),
+                    "roll_phys": r(H["rolling"]["physics_mae"]),
+                    "train_to": pd.Timestamp(bills.period_end[bills.period_end < H["from"]].max()).strftime("%B")})
+
     hinge = B["daily_demand"]
     out = {
         "updated": date.today().isoformat(),
@@ -210,7 +223,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.index.max().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "xcheck": xcheck,
+        "xcheck": xcheck, "holdout": holdout,
         "hinge": {"base": r(hinge["base"]), "slope": r(hinge["slope"]), "tb": r(hinge["tb"]),
                   "points": [{"t": p["t"], "y": p["y"], "e": p["e"]} for p in hinge["points"]]},
     }

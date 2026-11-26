@@ -37,7 +37,7 @@ site/archive/index.html        the long technical article, frozen 18 Nov 2026 (d
 site/cities/index.html         twelve-cities page, frozen (do not edit)
 article/archive/               archived article as blog.md, PDF, figures, references.json
 app/streamlit_app.py           interactive explorer
-tests/                         41 tests; test_site.py keeps page and data.json in step
+tests/                         42 tests; test_site.py keeps page and data.json in step
 ```
 
 Prose numbers that will change belong in data.json with a data-k binding; add the field in
@@ -67,6 +67,19 @@ kWh/day (13–19 Nov) and −0.3% over 1–12 Nov (from the Oct closing reading 
 import was +0.24–0.39 kWh/day high (+1.3% over 1–13 Nov). daily_generation.csv now carries
 `gen_source`/`imp_source`: exact table values for 13/14–20 Nov, earlier Nov scaled to the meter
 totals, Oct 21–31 raw chart reads. Prefer the table (exact) over the chart whenever available.
+**Blind daily test (`holdout`, 2026-11-26).** Models refitted only on bills ending before the first
+daily reading (Feb–Sep, 8 bills; η 0.934), scored on all metered days with NASA weather (30 after
+dropping day 1 for persistence; NASA filled through 21 Nov on 26 Nov, blank cells only). Physics
+MAE 1.1 kWh, bias +4%, R² 0.90; line 1.3 kWh, −2%, 0.86; persistence 2.8; typical-day 3.1.
+Physics skill vs persistence 61%. The line's small total bias is CANCELLING errors: clear days
+(sun ≥ 4) −7%, cloudy +22% (intercept 1.76 kWh never reaches zero); physics +3% / +9%. Darkest
+days over-predicted by both (satellite too bright, or low-light efficiency; inseparable). A daily
+regression refitted on earlier readings (rolling origin, 21 days) beats bill physics slightly
+(0.82 vs 0.99 kWh; paired bootstrap CI excludes 0) — a one-season local calibration, not evidence
+it generalises. Scratch ERA5 run: bill-fitted ERA5 physics −6% (its η absorbs the monsoon
+over-brightness, so dry-season days come out low). Exact export never exceeds the ERA5 or line
+prediction and exceeds NASA physics once (28 Jul, +0.9 kWh) in 263 days. The page's daily-total
+row no longer marks a winner.
 
 ## Data state as of 2026-11-24 (through the October bill)
 

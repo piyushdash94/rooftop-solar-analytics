@@ -57,6 +57,8 @@ table.score td:first-child{color:var(--muted);width:44%}
 table.score th:nth-child(2),table.score td:nth-child(2){color:#8A600C}
 table.score th:nth-child(3),table.score td:nth-child(3){color:var(--pv)}
 table.score td.win{font-weight:700}
+table.score.plain th,table.score.plain td{color:inherit}
+table.score.plain td:first-child{color:var(--muted)}
 .legend-inline{display:inline-block;width:.8em;height:.8em;border-radius:2px;vertical-align:-.05em;margin-right:.3em}
 footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:var(--muted);font-size:.92rem}
 @media (max-width:640px){
@@ -109,8 +111,18 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <h2>Checked one day at a time</h2>
 <p>In November we got the utility's daily chart for the solar meter itself, so we could compare the model with what the panels made each day. We read most values off the portal's chart and took exact figures from its meter table for 13–20 November. The chart readings agreed with the exact ones to within 0.06 kWh a day, and with the meter's total for 1–12 November to within 0.3%.</p>
 <figure><div class="plot" id="c-daily"></div>
-<figcaption>Bars: what the solar meter recorded each day. Solid line: the physics model's expectation from that day's satellite sunlight. Dotted line: the simple regression. Satellite data runs a few days behind, so the lines stop before the cyclone.</figcaption></figure>
-<p>Over <span data-k="check.n">26</span> days, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">15 Nov</span>, the physics model's total was within <span data-k="check.total_err_abs">1.1</span>% of the meter's, and it caught <span data-k="check.r2">90</span>% of the day-to-day ups and downs. On clear days it is usually within <span data-k="check.clear_mae_pct">6</span>%. The low days are weather, not faults: heavy rain on 27–28 October, cloud on 2 and 4 November, and the cyclone from the 18th.</p>
+<figcaption>Bars: what the solar meter recorded each day. Solid line: the physics model's expectation from that day's satellite sunlight. Dotted line: the simple regression. Satellite data runs a few days behind, so the lines end on the last day it covers.</figcaption></figure>
+<p>Over <span data-k="check.n">31</span> days, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">20 Nov</span>, the physics model's total was within <span data-k="check.total_err_abs">3.3</span>% of the meter's, and it caught <span data-k="check.r2">91</span>% of the day-to-day ups and downs. On clear days it is usually within <span data-k="check.clear_mae_pct">6</span>%. The low days are weather, not faults: heavy rain on 27–28 October, cloud on 2 and 4 November, and the cyclone from the 18th.</p>
+<p><b>A blind test.</b> The physics model's efficiency was fitted to all nine bills, and the October bill includes eleven of these days. So we refitted both models on the bills up to <span data-k="holdout.train_to">September</span> only, which no daily reading touches, and asked them to predict each of the <span data-k="holdout.n">30</span> days. We compared them with two simple rules: tomorrow will be like today, and every day is a typical day for the month.</p>
+<div class="table-wrap"><table class="score plain">
+<thead><tr><th>Fitted on bills to <span data-k="holdout.train_to">September</span> only</th><th>Typical daily miss</th><th>Total vs meter</th><th>Day-to-day swings caught</th></tr></thead>
+<tbody>
+<tr><td>Physics model</td><td><span data-k="holdout.physics.mae">1.1</span> kWh</td><td><span data-k="holdout.physics.bias_s">+4%</span></td><td><span data-k="holdout.physics.r2">90</span>%</td></tr>
+<tr><td>Simple regression</td><td><span data-k="holdout.line.mae">1.3</span> kWh</td><td><span data-k="holdout.line.bias_s">−2%</span></td><td><span data-k="holdout.line.r2">86</span>%</td></tr>
+<tr><td>Same as yesterday</td><td><span data-k="holdout.persistence.mae">2.8</span> kWh</td><td><span data-k="holdout.persistence.bias_s">+5%</span></td><td><span data-k="holdout.persistence.r2">4</span>%</td></tr>
+<tr><td>A typical day for the month</td><td><span data-k="holdout.typical.mae">3.1</span> kWh</td><td><span data-k="holdout.typical.bias_s">+17%</span></td><td>none</td></tr>
+</tbody></table></div>
+<p>Both models beat the simple rules by a wide margin: the physics model's typical miss is <span data-k="holdout.skill">61</span>% smaller than "same as yesterday". The regression's total looks closer, but only because its errors cancel. On the <span data-k="holdout.n_clear">20</span> clear days it guessed <span data-k="holdout.line.clear_s">−7%</span> low, and on the <span data-k="holdout.n_cloudy">10</span> cloudy ones <span data-k="holdout.line.cloudy_s">+22%</span> high, because its straight line never drops to zero on a dark day. The physics model was <span data-k="holdout.physics.clear_s">+3%</span> and <span data-k="holdout.physics.cloudy_s">+9%</span>. On the darkest days both guessed high: either the satellite saw more sun than reached the roof, or the panels convert very dim light less well. One month cannot separate the two. A regression refitted on the daily readings themselves, each day predicted from the days before it, did a little better again (<span data-k="holdout.roll_fit">0.8</span> kWh against <span data-k="holdout.roll_phys">1</span> kWh over <span data-k="holdout.roll_n">21</span> days). Thirty autumn days cannot show whether that would last into another season.</p>
 
 <h2>The best days</h2>
 <p>The solar meter's daily readings only reach back to 21 October. Before that, the bills give each month's generation exactly and the portal gives each day's import and export exactly, but nothing gives each day's generation. For the calendar below we share each month's metered total across its days in proportion to the model's expectation for that day. Those daily values are estimates; the monthly totals they add up to are not.</p>
@@ -128,13 +140,13 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <tr><td>What it uses</td><td>Sunlight on flat ground</td><td>Sunlight on the tilted panels, heat, one efficiency</td></tr>
 <tr><td>Typical monthly miss (held out)</td><td><span data-k="compare.line.mae">5.5</span>%</td><td class="win"><span data-k="compare.phys.mae">3.1</span>%</td></tr>
 <tr><td>Worst month</td><td><span data-k="compare.line.worst">16.3</span>%</td><td class="win"><span data-k="compare.phys.worst">10</span>%</td></tr>
-<tr><td>Daily total vs solar meter, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">15 Nov</span></td><td><span data-k="check.line_vs_meter_s">−5.3%</span></td><td class="win"><span data-k="check.phys_vs_meter_s">+1.1%</span></td></tr>
-<tr><td>Day-to-day swings caught</td><td><span data-k="check.line_r2">90</span>%</td><td><span data-k="check.r2">90</span>%</td></tr>
-<tr><td>Typical daily miss</td><td><span data-k="check.line_mae">1.2</span> kWh</td><td class="win"><span data-k="check.mae">0.9</span> kWh</td></tr>
+<tr><td>Daily total vs solar meter, <span data-k="check.from">21 Oct</span> to <span data-k="check.to">20 Nov</span></td><td><span data-k="check.line_vs_meter_s">−2.4%</span></td><td><span data-k="check.phys_vs_meter_s">+3.4%</span></td></tr>
+<tr><td>Day-to-day swings caught</td><td><span data-k="check.line_r2">92</span>%</td><td><span data-k="check.r2">91</span>%</td></tr>
+<tr><td>Typical daily miss</td><td><span data-k="check.line_mae">1.3</span> kWh</td><td class="win"><span data-k="check.mae">1</span> kWh</td></tr>
 <tr><td>Forecast for a typical year</td><td><span data-k="compare.line.year">4,402</span> kWh</td><td><span data-k="compare.phys.year">4,536</span> kWh</td></tr>
 </tbody></table></div>
 <p>Both models follow the weather equally well from day to day; they differ by season. Held out month by month, the physics model misses less on average, mostly because it handles February, May and August better. It is not better every month: in July and October the regression came closer, and the physics model guessed October about 6% high.</p>
-<p>The forecasts differ most in winter. Of the <span data-k="compare.gap_year">136</span> kWh a year between them, <span data-k="compare.gap_winter">114</span> come from November to February, because the physics model knows the tilted panels catch more of the low winter sun. November's daily readings side with it so far, but one month is not proof; December and January will be the sharper test. Adding rain to the regression makes it worse.</p>
+<p>The forecasts differ most in winter. Of the <span data-k="compare.gap_year">136</span> kWh a year between them, <span data-k="compare.gap_winter">114</span> come from November to February, because the physics model knows the tilted panels catch more of the low winter sun. On November's ordinary days the daily readings side with it: the regression fell short on clear days, as it should if it misses the winter tilt gain. One month is not proof; December and January will be the sharper test. Adding rain to the regression makes it worse.</p>
 <p>Temperature helps only through the physics model. There the heat loss comes from the panel's datasheet, not from the bills, and it trims the typical miss from <span data-k="compare.poa_mae">3.4</span>% to <span data-k="compare.phys.mae">3.1</span>%. Added to the regression as an extra input, the air temperature during generating hours makes things worse (<span data-k="compare.temp_mae">6.1</span>%). The 24-hour average seems to help (<span data-k="compare.temp24_mae">4.9</span>%), but for the wrong reason. It is coldest in February, when the tilted panels' winter gain makes the regression fall short, so it stands in for the season rather than the heat. With nine months, an extra fitted input picks up whatever lines up.</p>
 
 <h2>Where the electricity goes</h2>
@@ -197,8 +209,8 @@ footer{border-top:1px solid var(--rule);margin-top:3rem;padding-top:1rem;color:v
 <tr><td>Monthly bills</td><td>TPCODL</td><td><span data-k="coverage.bills">9</span> bills from 9 Feb</td></tr>
 <tr><td>Daily import and export</td><td>TPCODL consumer portal</td><td><span data-k="coverage.meter_days">263</span> days, <span data-k="coverage.meter_from">9 Feb</span> – <span data-k="coverage.meter_to">31 Oct</span></td></tr>
 <tr><td>Daily solar generation</td><td>Portal solar meter</td><td><span data-k="coverage.gen_days">31</span> days, <span data-k="coverage.gen_from">21 Oct</span> – <span data-k="coverage.gen_to">20 Nov</span></td></tr>
-<tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite), daily and hourly</td><td>2016 onwards, to <span data-k="coverage.sun_to">15 Nov</span></td></tr>
-<tr><td>Weather cross-check</td><td>ECMWF ERA5 reanalysis, via Open-Meteo</td><td><span data-k="xcheck.n">280</span> days of 2026</td></tr>
+<tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite), daily and hourly</td><td>2016 onwards, to <span data-k="coverage.sun_to">21 Nov</span></td></tr>
+<tr><td>Weather cross-check</td><td>ECMWF ERA5 reanalysis, via Open-Meteo</td><td><span data-k="xcheck.n">286</span> days of 2026</td></tr>
 </tbody></table></div>
 <p>Panel details come from the Waaree bifacial module datasheet, and the cyclone timing from India Meteorological Department warnings as reported in the press. All the code and data are on GitHub, and the longer, more technical version of this analysis is kept as an archive.</p>
 

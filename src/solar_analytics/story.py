@@ -248,6 +248,59 @@ def _weather_crosscheck(w26: pd.DataFrame, bills: pd.DataFrame) -> dict | None:
             "daily": eo}
 
 
+def _daily_holdout(w26: pd.DataFrame, bills: pd.DataFrame, yr_mo: pd.DataFrame) -> dict | None:
+    """Blind test on the solar meter's daily readings.
+
+    The models are fitted only on the bills that ended before the first daily reading (Feb-Sep),
+    so they never see a daily value or the bill that contains one. Baselines: yesterday's
+    reading (persistence) and the typical day for the month from ten weather-years. A second
+    test refits a daily regression on every earlier reading and predicts the next day.
+    """
+    path = DATA_DIR / "daily_generation.csv"
+    if not path.exists():
+        return None
+    g = pd.read_csv(path, parse_dates=["date"], index_col="date")
+    w = w26.copy()
+    w.index = w.index.tz_localize(None).normalize()
+    train = bills[bills.period_end < g.index.min()]
+    roll = period_rollup(w26, train)
+    eta_b = float(np.median(roll.eta_implied))
+    a_b, c_b = np.polyfit(roll.ghi_mean, roll.actual_kwh / train.days.to_numpy(), 1)
+    d = g[["generation_kwh"]].join(w[["ALLSKY_SFC_SW_DWN", "e_eff"]]).dropna()
+    y = d.generation_kwh.to_numpy()
+    sun = d.ALLSKY_SFC_SW_DWN.to_numpy()
+    pred = {"physics": d.e_eff.to_numpy() * KWP * eta_b, "line": a_b * sun + c_b,
+            "persistence": d.generation_kwh.shift(1).to_numpy(),
+            "typical": np.array([yr_mo[m].mean() for m in d.index.month])}
+    ok = ~np.isnan(pred["persistence"])
+
+    def score(p, m):
+        e = p[m] - y[m]
+        return {"n": int(m.sum()), "bias": float((p[m].sum() / y[m].sum() - 1) * 100),
+                "mae": float(np.abs(e).mean()),
+                "r2": float(1 - (e ** 2).sum() / ((y[m] - y[m].mean()) ** 2).sum())}
+
+    out = {k: score(p, ok) for k, p in pred.items()}
+    clear = sun >= 4
+    for k in ("physics", "line"):
+        out[k]["clear_bias"] = score(pred[k], ok & clear)["bias"]
+        out[k]["cloudy_bias"] = score(pred[k], ok & ~clear)["bias"]
+    out["skill"] = float(1 - out["physics"]["mae"] / out["persistence"]["mae"])
+    # rolling origin: a daily regression on sunlight, refitted on all earlier readings
+    start = 10
+    rl = np.full(len(y), np.nan)
+    for t in range(start, len(y)):
+        k, b = np.polyfit(sun[:t], y[:t], 1)
+        rl[t] = k * sun[t] + b
+    m = ~np.isnan(rl)
+    out["rolling"] = {"n": int(m.sum()), "daily_fit_mae": float(np.abs(rl[m] - y[m]).mean()),
+                      "physics_mae": float(np.abs(pred["physics"][m] - y[m]).mean())}
+    out.update({"eta": eta_b, "a": float(a_b), "c": float(c_b), "train_bills": int(len(train)),
+                "n_clear": int((ok & clear).sum()), "n_cloudy": int((ok & ~clear).sum()),
+                "from": d.index.min(), "to": d.index.max()})
+    return out
+
+
 def _daily_split_check(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
     """Does the model's day-by-day generation agree with the portal's daily export?
 
@@ -692,6 +745,7 @@ def compute() -> dict:
     TA = _daytime_air_check(w26, bills)
     SC = _daily_split_check(w26, bills)
     WX = _weather_crosscheck(w26, bills)
+    HO = _daily_holdout(w26, bills, yr_mo)
     dry = [TA["gap"][k] for k in (2, 3, 4)]
     wet = [TA["gap"][k] for k in (7, 8, 9)]
     facts.update({
@@ -799,7 +853,7 @@ def compute() -> dict:
     return {
         "experiment": X,
         "monthly": monthly, "daily": daily, "models": models, "daily_demand": DD,
-        "daytime_air": TA, "daily_split": SC, "weather_xcheck": WX,
+        "daytime_air": TA, "daily_split": SC, "weather_xcheck": WX, "holdout": HO,
         "fit": {"a": a, "c": c, "r2": r2, "sd": sd, "a7": a7, "c7": c7, "sep_pred": sep_pred,
                 "loo": [_r(v, 1) for v in loo_sun]},
         "forecast": fc, "backtest": [{"year": int(k), "kwh": _r(v, 0)} for k, v in annual.items()],
