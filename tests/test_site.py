@@ -44,7 +44,7 @@ def test_data_is_current_with_the_bills(data):
 def test_daily_generation_is_used(data):
     gen = pd.read_csv(ROOT / "data" / "daily_generation.csv")
     metered = [x for x in data["daily"] if x["gen"] is not None]
-    assert len(metered) == len(gen)
+    assert len(metered) == gen.generation_kwh.notna().sum()   # import-only days carry no generation
     assert data["check"]["n"] >= 20 and abs(data["check"]["total_err"]) < 5
 
 
