@@ -19,11 +19,12 @@ from solar_analytics.loaders import (
     validate_bills,
 )
 
-# Final cumulative meter readings at 2026-10-01. Independent ground truth.
+# Cumulative readings at the end of 30 Nov 2026: generation and import from the portal table on
+# 1 Dec (independent), export = the October bill reading plus the portal daily export.
 EXPECTED_CUMULATIVE = {
-    "generation_kwh": 3181.41,
-    "import_kwh": 5163.79,
-    "export_kwh": 1362.35,
+    "generation_kwh": 3510.45,
+    "import_kwh": 5549.54,
+    "export_kwh": 1532.91,
 }
 
 
@@ -37,9 +38,9 @@ def readings() -> pd.DataFrame:
     return load_meter_readings()
 
 
-def test_bills_load_nine_periods(bills):
-    assert len(bills) == 9
-    assert bills["days"].sum() == 265   # 9 Feb (panels live) - 31 Oct, corrected reading dates
+def test_bills_load_ten_periods(bills):
+    assert len(bills) == 10
+    assert bills["days"].sum() == 295   # 9 Feb (panels live) - 30 Nov, corrected reading dates
 
 
 def test_cumulative_totals_match_meters(bills):
@@ -148,7 +149,7 @@ def test_daily_portal_reconciles_on_corrected_dates():
     r = reconcile_daily(b)
     assert 3.4 < -r.import_diff.iloc[0] < 3.6 and abs(r.export_diff.iloc[0]) < 0.05
     full = r[(r.portal_days == r.days)].iloc[1:]
-    assert len(full) == 7
+    assert len(full) == 8
     assert full[["import_diff", "export_diff"]].abs().max().max() < 0.05
     p = b.copy()
     p["period_start"] = pd.to_datetime(p.printed_start)

@@ -362,7 +362,9 @@ def _experiment(w26: pd.DataFrame, hist: pd.DataFrame, monthly: list[dict], roll
                      "dust": _r(wmean(d, "dust"), 1), "tcell": _r(wmean(d, "t_cell"), 1),
                      "kt": _r(wmean(d, "kt"), 3)})
     disc = pd.DataFrame(rows[:EXP_N])
-    y = disc.resid.to_numpy(float)
+    # Residuals against the FROZEN efficiency, not the live median: the live one moves whenever a
+    # bill is added, which would quietly refit a pre-registered rule.
+    y = disc.frozen.to_numpy(float)
     names = {"dust": "Dust", "tcell": "Heat", "kt": "Sky"}
     tests = {}
     for k in names:
@@ -699,7 +701,8 @@ def compute() -> dict:
         "loo_feb": f"{abs(loo_sun[0]):.0f}", "loo_may": f"{abs(loo_sun[3]):.0f}",
         "sep_sigma": f"{abs(actual[-1] - sep_pred) / (sd * days[-1]):.1f}",
         "used_share": f"{self_tot / tot['gen'] * 100:.0f}", "exp_share_life": f"{tot['exp'] / tot['gen'] * 100:.0f}",
-        "credit_share": f"{tot['exp'] / tot['demand'] * 100:.0f}",
+        # shown as offset minus self-sufficiency so the two printed parts add up after rounding
+        "credit_share": f"{round(tot['gen'] / tot['demand'] * 100) - round(self_tot / tot['demand'] * 100):.0f}",
         "paid_share": f"{(tot['imp'] - tot['exp']) / tot['demand'] * 100:.0f}",
         "net_total": f0(tot["imp"] - tot["exp"]), "self_total": f0(self_tot),
         "light_kwh": f0(light_kwh), "heat_cost_kwh": f0(light_kwh - paint_net),

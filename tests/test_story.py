@@ -35,7 +35,7 @@ def test_panels_fixed_at_installed_angle():
 def test_self_sufficiency_is_not_bill_offset(B):
     """The two percentages the article separates: 26% used directly, 46% offset on the bill."""
     f = B["facts"]
-    assert (f["ss_life"], f["offset_life"]) == ("26", "46")
+    assert (f["ss_life"], f["offset_life"]) == ("26", "47")   # to 30 November
     assert int(f["ss_life"]) + int(f["credit_share"]) == int(f["offset_life"])
 
 
@@ -69,12 +69,13 @@ def test_blind_daily_test_beats_naive_rules(B):
 
 def test_heat_helps_only_through_physics_rain_never(B):
     """The datasheet heat loss improves the physics model. As a free regression term the
-    generating-hours temperature does not help; the 24-hour mean seems to, but only as a stand-in
+    generating-hours temperature changes the miss by under a point (worse with nine bills, slightly
+    better with ten: noise); the 24-hour mean seems to help more, but only as a stand-in
     for the season (coldest in February, when the tilt's winter gain makes the line fall short).
     Rain only repeats what sunlight already says."""
     m = {x["name"]: x["mae"] for x in B["models"]}
     assert m["Physics: panel-plane sun × heat"] < m["Physics: panel-plane sun"]
-    assert m["Sunlight + temperature"] > m["Sunlight only"]
+    assert abs(m["Sunlight + temperature"] - m["Sunlight only"]) < 1.0   # noise-level either way
     assert m["Sunlight + 24-hour temperature"] < m["Sunlight only"]
     assert m["Sunlight only"] <= m["Sunlight + rain"]
     assert m["Rain only"] > m["Sunlight only"]

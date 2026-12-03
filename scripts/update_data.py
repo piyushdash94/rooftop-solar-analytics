@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from solar_analytics import physics  # noqa: E402
-from solar_analytics.config import RAW_DIR, SITE  # noqa: E402
+from solar_analytics.config import RAW_DIR, SITE, Tariff  # noqa: E402
 from solar_analytics.loaders import load_bills, load_daily_meter  # noqa: E402
 from solar_analytics.story import ETA_FROZEN, PUBLISHED_OCT_FORECAST, compute  # noqa: E402
 
@@ -206,6 +206,68 @@ def main() -> None:
                     "roll_phys": r(H["rolling"]["physics_mae"]),
                     "train_to": pd.Timestamp(bills.period_end[bills.period_end < H["from"]].max()).strftime("%B")})
 
+    # ---- performance ratio (IEC 61724-1): output / (rated kW x sunlight on the panel plane in kWh/m²).
+    #      It removes how sunny the month was. The temperature-corrected PR also divides out the heat
+    #      loss (to 25 °C, the datasheet rating), so a healthy array should hold it flat. Front-plane
+    #      sunlight only: bifacial rear gain lands in the numerator and lifts both above the usual
+    #      0.80-0.85. Satellite sunlight, so compare months with each other, not with other systems.
+    prs = []
+    for b in bills.itertuples():
+        s = w.loc[b.period_start:b.period_end]
+        cov = b.days / s.poa.notna().sum()                       # same coverage scaling as the model
+        H, He = s.poa.sum() * cov, s.e_eff.sum() * cov
+        prs.append({"m": b.period_start.strftime("%b"), "pr": r(b.generation_kwh / (SITE.kwp * H), 3),
+                    "prt": r(b.generation_kwh / (SITE.kwp * He), 3),
+                    "tcell": r(np.average(s.t_cell.dropna(), weights=s.poa[s.t_cell.notna()]))})
+    dpr = d.dropna(subset=["generation_kwh"]).join(w[["poa"]], rsuffix="_w").dropna(subset=["poa"])
+    dpr = dpr.generation_kwh / (SITE.kwp * dpr.poa)
+    prt = np.array([x["prt"] for x in prs])
+    lo = min(prs, key=lambda x: x["pr"])
+    days_live = (bills.period_end.iloc[-1] - bills.period_start.iloc[0]).days + 1
+    pr = {"months": prs, "mean": r(np.mean([x["pr"] for x in prs]), 2),
+          "lo_m": lo["m"], "lo": r(lo["pr"], 2), "hi_m": max(prs, key=lambda x: x["pr"])["m"],
+          "hi": r(max(x["pr"] for x in prs), 2), "prt_lo": r(prt.min(), 2), "prt_hi": r(prt.max(), 2),
+          "prt_med": r(np.median(prt), 2), "prt_cv": r(prt.std() / prt.mean() * 100, 0),
+          "day_lo": r(dpr.min(), 2), "day_hi": r(dpr.max(), 2), "day_n": int(len(dpr)),
+          "cuf": r(bills.generation_kwh.sum() / (SITE.kwp * 24 * days_live) * 100), "days_live": days_live}
+    pr["below"] = [x["m"] for x in prs if x["prt"] < pr["prt_med"] * 0.95]
+    pr["below_s"] = " and ".join(pd.Timestamp(f"2026-{x} 1").strftime("%B") for x in pr["below"]) or "no month"
+
+    # ---- the latest bill against its typical-month forecast and against its actual weather
+    lm = B["monthly"][-1]
+    lfc = next(x for x in fc if x["month"] == pd.Timestamp(lm["start"]).month)
+    ls = next(x for x in psh if x["m"] == pd.Timestamp(lm["start"]).strftime("%b"))
+    yrs = yr[pd.Timestamp(lm["start"]).month]
+    latest_check = {"fc": lfc["mean"], "fc_lo": lfc["p10"], "vs_fc": r((lm["gen"] / lfc["mean"] - 1) * 100),
+                    "expected": r(lm["expected"], 0), "vs_exp": r((lm["gen"] / lm["expected"] - 1) * 100),
+                    "sun": ls["nasa"], "sun_typ": ls["typ"], "sun_vs": r((ls["nasa"] / ls["typ"] - 1) * 100, 0),
+                    "darker_years": int((yrs < ls["nasa"]).sum()), "n_years": int(len(yrs))}
+    latest_check["sun_below"] = r(abs(latest_check["sun_vs"]), 0)
+    latest_check["exp_short"] = r(abs(latest_check["vs_exp"]))
+    latest_check["exp_dir"] = "below" if latest_check["vs_exp"] < 0 else "above"
+
+    # ---- what a solar unit is worth. Savings are slab-aware: the energy charge on the household's use
+    #      minus the charge on the net units actually billed. A unit saved from the top slab is worth
+    #      6.10 + 4% duty; once the net bill drops below 400 units, the last solar units come off the
+    #      5.70 slab, and below 200 off the 4.70 slab, so each is worth less.
+    tariff = Tariff()
+    edges = np.cumsum([wdt for wdt, _ in tariff.slabs])
+    def rate_at(units):  # noqa: E306
+        return next(rt for e, (_, rt) in zip(edges, tariff.slabs, strict=True) if units <= e)
+    val = []
+    for b in bills.itertuples():
+        dem = b.import_kwh + b.generation_kwh - b.export_kwh
+        net = b.import_kwh - b.export_kwh
+        sv = tariff.cost(dem) - tariff.cost(net)
+        val.append({"m": b.period_start.strftime("%b"), "per_kwh": r(sv / b.generation_kwh, 2),
+                    "net": r(net, 0), "slab": rate_at(net), "other": r(b.billed_amount_inr - tariff.cost(net), 0)})
+    lowv = min(val, key=lambda x: x["per_kwh"])
+    worth = {"months": val, "top": r(tariff.marginal_rate, 2),
+             "avg": r(float(f["saved_total"].replace(",", "")) / bills.generation_kwh.sum(), 2),
+             "low_m": lowv["m"], "low": lowv["per_kwh"], "low_net": lowv["net"],
+             "top_months": sum(x["slab"] == tariff.slabs[-1][1] for x in val), "n": len(val),
+             "latest": val[-1], "other_typ": r(np.median([x["other"] for x in val[1:-1]]), 0)}
+
     hinge = B["daily_demand"]
     out = {
         "updated": date.today().isoformat(),
@@ -224,7 +286,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.index.max().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "xcheck": xcheck, "holdout": holdout,
+        "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "hinge": {"base": r(hinge["base"]), "slope": r(hinge["slope"]), "tb": r(hinge["tb"]),
                   "points": [{"t": p["t"], "y": p["y"], "e": p["e"]} for p in hinge["points"]]},
     }

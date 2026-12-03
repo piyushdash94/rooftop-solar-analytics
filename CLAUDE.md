@@ -81,7 +81,24 @@ over-brightness, so dry-season days come out low). Exact export never exceeds th
 prediction and exceeds NASA physics once (28 Jul, +0.9 kWh) in 263 days. The page's daily-total
 row no longer marks a winner.
 
-## November 2026, complete but not yet billed (added 2026-12-03)
+## November 2026 bill (added 2026-12-03)
+
+The November bill is in `bills.csv` (₹1,061 total, the owner's figure; units from the exact meter
+data, since the printed bill was not transcribed: gen 329.04, import 385.75, export 170.56; printed
+dates assumed one day late as usual). `meter_readings.csv` closes 30 Nov at gen 3510.45, import
+5549.54 (both = portal table 1 Dec), export 1532.91 (Oct reading + portal daily export, not an
+independent reading). Ten periods now; η (live median) moved, so live residuals shift slightly.
+EXPERIMENT FIX: the discovery fit used live residuals, which re-median with every bill; it now uses
+residuals against ETA_FROZEN (identical to 3 dp at amendment 2), so the frozen forecasts hold.
+November scores frozen −4.3, amend1 −3.2, original −2.7 (provisional: NASA lacks 29–30 Nov).
+Page additions: performance ratio (IEC 61724; `pr` in data.json; front-plane POA, so bifacial rear
+gain lifts it above the usual 0.80–0.85; satellite sun; months only, days too noisy 0.35–1.39);
+CUF 16.5%; slab-aware value of a solar unit (`worth`): ₹6.34 while billed units stay > 400 (6 of
+10 months), Nov ₹6.11 (215 units), Feb ₹5.71 (117), lifetime ₹6.25. Other charges (bill − energy
+charge) ~₹158/month; Nov ₹87, unexplained without the itemised bill. With ten bills the free
+temperature term in the regression flips to a slight help (5.2 vs 5.3%): noise; the page says so.
+
+### November data notes
 
 Exact data: generation 21 Nov – 1 Dec from the portal meter table (photos); November daily
 import/export from the TPCODL xlsx (`daily_meter.csv` now runs to 30 Nov). Both chain from the
