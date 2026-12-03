@@ -143,7 +143,9 @@ def _feels_like_check(n: pd.DataFrame, r2_air: float, tb: float, c) -> dict | No
             best = (float(r2), float(k), cf)
     hot = m[tb < m.T2M]
     res_air = hot.demand - (c[0] + c[1] * (hot.T2M - tb))
-    return {"r2": best[0], "tb": best[1], "slope": float(best[2][1]), "r2_air": float(r2_air), "n": int(len(m)),
+    return {"r2": best[0], "tb": best[1], "slope": float(best[2][1]), "base": float(best[2][0]),
+            "tmin": float(m.apparent_temperature_mean.min()), "tmax": float(m.apparent_temperature_mean.max()),
+            "r2_air": float(r2_air), "n": int(len(m)),
             "hum_r": float(np.corrcoef(res_air, hot.relative_humidity_2m_mean)[0, 1]),
             "corr_air": float(np.corrcoef(m.T2M, m.apparent_temperature_mean)[0, 1])}
 
