@@ -268,6 +268,27 @@ def main() -> None:
              "top_months": sum(x["slab"] == tariff.slabs[-1][1] for x in val), "n": len(val),
              "latest": val[-1], "other_typ": r(np.median([x["other"] for x in val[1:-1]]), 0)}
 
+    # ---- the grid account: what the daily import/export data says on its own
+    dm = meter.dropna(subset=["import_kwh", "export_kwh"])
+    netx = dm[dm.export_kwh > dm.import_kwh]
+    jm = d.dropna(subset=["generation_kwh", "export_kwh"])
+    su = jm.generation_kwh - jm.export_kwh
+    sl, ic = np.polyfit(jm.generation_kwh, su, 1)
+    wk = dm.import_kwh.groupby(dm.index.dayofweek).mean()
+    mo_imp = dm.import_kwh.groupby(dm.index.to_period("M")).mean()
+    gen_tot, exp_tot = float(bills.generation_kwh.sum()), float(bills.export_kwh.sum())
+    grid = {"days": int(len(dm)), "netx_n": int(len(netx)), "netx": [day(i) for i in netx.index],
+            "imp_max": {"d": day(dm.import_kwh.idxmax()), "kwh": r(dm.import_kwh.max())},
+            "imp_min": {"d": day(dm.import_kwh.idxmin()), "kwh": r(dm.import_kwh.min())},
+            "noexp_n": int((dm.export_kwh < 0.5).sum()),
+            "self_slope": r(sl, 2), "self_third": r(sl * 100, 0), "self_n": int(len(jm)),
+            "self_pts": [{"g": r(x, 2), "s": r(y, 2), "d": day(i)} for i, x, y in zip(jm.index, jm.generation_kwh, su, strict=True)],
+            "self_ic": r(ic, 2), "wk_lo": r(wk.min()), "wk_hi": r(wk.max()),
+            "imp_first": r(mo_imp.iloc[0]), "imp_peak": r(mo_imp.max()), "imp_peak_m": mo_imp.idxmax().strftime("%B"),
+            "imp_last": r(mo_imp.iloc[-1]), "imp_last_m": mo_imp.index[-1].strftime("%B"),
+            "used_kwh": r(gen_tot - exp_tot, 0), "exp_kwh": r(exp_tot, 0),
+            "used_pct": r((gen_tot - exp_tot) / gen_tot * 100, 0), "exp_pct": r(exp_tot / gen_tot * 100, 0)}
+
     paid = float(bills.billed_amount_inr.sum())
     saved = float(f["saved_total"].replace(",", ""))
     money = {"paid": r(paid, 0), "without": r(paid + saved, 0), "cut": r(saved / (paid + saved) * 100, 0)}
@@ -290,7 +311,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.generation_kwh.last_valid_index().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "money": money, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "money": money, "grid": grid, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "feels": {**{k: r(v, 2) for k, v in (hinge.get("feels") or {}).items()},
                   **({"pct": r(hinge["feels"]["r2"] * 100, 0), "air_pct": r(hinge["feels"]["r2_air"] * 100, 0)}
                      if hinge.get("feels") else {})},

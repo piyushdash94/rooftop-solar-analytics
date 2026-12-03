@@ -49,7 +49,7 @@ def test_daily_generation_is_used(data):
 
 
 def test_charts_and_theme():
-    assert HTML.count('class="plot') == 8
+    assert HTML.count('class="plot') == 10
     assert "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.1/plotly-cartesian.min.js" in HTML
     assert "prefers-color-scheme: dark" not in HTML
     assert '<meta name="color-scheme" content="light">' in HTML

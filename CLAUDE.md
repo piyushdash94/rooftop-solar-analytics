@@ -306,14 +306,15 @@ Self-sufficiency and bill offset are different numbers; prose must say which.
 
 ## Article and site direction
 
-The current article is the SIMPLE version for a general reader, rebuilt findings-first on
-2026-12-03: tiles, a "What we found" list (six findings, each linking to its section), Latest box,
-then eight charts (per-day monthly bars + forecast, sunlight scatter, peak sun hours, daily meter vs
-models with one merged model table, calendar of daily generation, where the electricity goes + net
-metering and slab value, demand vs temperature, performance ratio with the month table and the
-ERA5/May and winter-test notes), white roof, a short "what we got wrong" list, data table. Dropped
-as redundant: the held-out monthly error chart, the temperature chart, the NASA-vs-ERA5 chart and
-the standalone tilt paragraph (their data stays in data.json). Technical depth
+The current article is the SIMPLE version for a general reader, laid out (2026-12-03, owner's
+reference: the Bhubaneswar Heat Zones page) as full-width bands alternating white and --soft, a
+1120px column, charts in hairline panels two-up (one on phones). Top band: title + one-line dek
+beside four figures; then the monthly chart beside "where the solar went / what it saved" (c-split,
+stacked % bars); then six finding cards (big number + one line + link). Then: Latest (figure row),
+sunlight (c-sun + c-psh), predictions (c-daily, model table), best days (c-cal), the grid account
+(c-flow with a billed line + c-self, stats row from `grid`, slab value), bills (c-heat with the
+feels-like dotted fit), panel health (c-pr + month table, May/ERA5 and winter-test notes), white
+roof + what we got wrong, data table. Ten charts. Keep the top light on text. Technical depth
 lives in the archive. Writing: plain, first-person plural, hunch → test → result. Short direct sentences; no
 em-dash asides or stock phrases. Every chart has a one-line caption saying what it shows.
 Every claim from outside this data links its source in the footer. No to-do lists or
