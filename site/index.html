@@ -234,7 +234,7 @@ footer p{max-width:none}
   <div class="row">
     <div class="panel">
       <div class="plot tall" id="c-heat"></div>
-      <p class="cap">Household use per day against that day's average air temperature. Coloured days are known household events, left out of the fit. Dotted line: the same fit against the "feels like" temperature, which runs a few degrees higher.</p>
+      <p class="cap">Household use per day against that day's average air temperature. Coloured days are known household events, left out of the fit. Dotted line: what the same kind of fit predicts from each day's "feels like" temperature, averaged over days with the same air temperature.</p>
     </div>
     <div>
       <p style="margin-top:0">Daily use went from about 19 kWh in February to 35 in June while the panels worked normally. Below about <span data-k="hinge.tb">25.5</span> °C the house uses a steady <span data-k="hinge.base">18.8</span> kWh a day; above it, each degree adds about <span data-k="hinge.slope">2.2</span> kWh.</p>
@@ -430,10 +430,11 @@ footer p{max-width:none}
       return {type:'scatter',mode:'markers',x:p.map(function(q){return q.t}),y:p.map(function(q){return q.y}),name:g[1],
         marker:{color:g[2],size:g[3],opacity:g[0]?0.95:0.45},hovertemplate:'%{y:.1f} kWh at %{x:.1f} °C<extra></extra>'}});
     tr5.push({type:'scatter',mode:'lines',x:xs,y:xs.map(function(x){return H.base+H.slope*Math.max(0,x-H.tb)}),name:'Fitted line',line:{color:c('pv'),width:2.5},hoverinfo:'skip'});
-    var F=D.feels;if(F&&F.base!=null){var fx5=[F.tmin,F.tb,F.tmax];
-      tr5.push({type:'scatter',mode:'lines',x:fx5,y:fx5.map(function(x){return F.base+F.slope*Math.max(0,x-F.tb)}),name:'Same fit, feels-like temperature',
-        line:{color:c('ink'),width:1.8,dash:'dot'},hovertemplate:'feels like %{x:.1f} °C: %{y:.1f} kWh (fitted)<extra></extra>'})}
-    L=base(320);L.xaxis.title={text:'daily average temperature, °C (dots: air)'};L.yaxis.title={text:'kWh per day'};L.margin.b=70;L.legend.y=-0.3;
+    var F=D.feels;if(F&&F.on_air){var Q=F.on_air;
+      tr5.push({type:'scatter',mode:'lines',x:Q.map(function(q){return q.t}),y:Q.map(function(q){return q.y}),name:'Fit using feels-like temperature',
+        customdata:Q.map(function(q){return [q.f,q.n]}),line:{color:c('ink'),width:1.8,dash:'dot'},
+        hovertemplate:'air %{x:.0f} °C (feels like %{customdata[0]:.1f} °C, %{customdata[1]} days): %{y:.1f} kWh expected<extra></extra>'})}
+    L=base(320);L.xaxis.title={text:'average air temperature that day, °C'};L.yaxis.title={text:'kWh per day'};L.margin.b=70;L.legend.y=-0.3;
     draw('c-heat',tr5,L);
     // 6b. performance ratio
     var PR=D.pr.months,pm=PR.map(function(m){return m.m});

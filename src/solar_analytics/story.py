@@ -143,8 +143,15 @@ def _feels_like_check(n: pd.DataFrame, r2_air: float, tb: float, c) -> dict | No
             best = (float(r2), float(k), cf)
     hot = m[tb < m.T2M]
     res_air = hot.demand - (c[0] + c[1] * (hot.T2M - tb))
+    # the feels-like fit, placed back on each day's AIR temperature: mean prediction per 1 °C of air
+    pf = best[2][0] + best[2][1] * np.maximum(0, m.apparent_temperature_mean - best[1])
+    by = pd.DataFrame({"t": m.T2M.round(), "y": pf, "f": m.apparent_temperature_mean}).groupby("t").agg(
+        y=("y", "mean"), f=("f", "mean"), n=("y", "size"))
+    by = by[by.n >= 3]
+    on_air = [{"t": float(t), "y": float(x.y), "f": float(x.f), "n": int(x.n)} for t, x in by.iterrows()]
     return {"r2": best[0], "tb": best[1], "slope": float(best[2][1]), "base": float(best[2][0]),
             "tmin": float(m.apparent_temperature_mean.min()), "tmax": float(m.apparent_temperature_mean.max()),
+            "on_air": on_air,
             "r2_air": float(r2_air), "n": int(len(m)),
             "hum_r": float(np.corrcoef(res_air, hot.relative_humidity_2m_mean)[0, 1]),
             "corr_air": float(np.corrcoef(m.T2M, m.apparent_temperature_mean)[0, 1])}
