@@ -293,6 +293,18 @@ def main() -> None:
             "used_kwh": r(gen_tot - exp_tot, 0), "exp_kwh": r(exp_tot, 0),
             "used_pct": r((gen_tot - exp_tot) / gen_tot * 100, 0), "exp_pct": r(exp_tot / gen_tot * 100, 0)}
 
+    # ---- use, import and export against the day's temperature: averages per 1 °C (ordinary days only)
+    hp = pd.DataFrame(B["daily_demand"]["points"]).assign(d=lambda x: pd.to_datetime(x.d)).set_index("d")
+    hp = hp[hp.e == ""].join(meter[["import_kwh", "export_kwh"]]).dropna(subset=["import_kwh", "export_kwh"])
+    tb_ = hp.groupby(hp.t.round()).agg(use=("y", "mean"), imp=("import_kwh", "mean"), exp=("export_kwh", "mean"),
+                                       n=("y", "size"))
+    tb_ = tb_[tb_.n >= 3]
+    by_temp = [{"t": int(t), "use": r(x.use), "imp": r(x.imp), "exp": r(x.exp), "n": int(x.n)} for t, x in tb_.iterrows()]
+    cool, hot = tb_[tb_.index <= 24], tb_[tb_.index >= 32]
+    temp_note = {"cool_use": r(np.average(cool.use, weights=cool.n)), "hot_use": r(np.average(hot.use, weights=hot.n)),
+                 "cool_imp": r(np.average(cool.imp, weights=cool.n)), "hot_imp": r(np.average(hot.imp, weights=hot.n)),
+                 "cool_exp": r(np.average(cool.exp, weights=cool.n)), "hot_exp": r(np.average(hot.exp, weights=hot.n))}
+
     paid = float(bills.billed_amount_inr.sum())
     saved = float(f["saved_total"].replace(",", ""))
     money = {"paid": r(paid, 0), "without": r(paid + saved, 0), "cut": r(saved / (paid + saved) * 100, 0)}
@@ -315,7 +327,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.generation_kwh.last_valid_index().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "money": money, "grid": grid, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "money": money, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "feels": {**{k: (r(v, 2) if not isinstance(v, list) else [{kk: r(vv, 2) for kk, vv in x.items()} for x in v])
                      for k, v in (hinge.get("feels") or {}).items()},
                   **({"pct": r(hinge["feels"]["r2"] * 100, 0), "air_pct": r(hinge["feels"]["r2_air"] * 100, 0)}

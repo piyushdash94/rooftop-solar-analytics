@@ -312,9 +312,10 @@ reference: the Bhubaneswar Heat Zones page) as full-width bands alternating whit
 beside four figures; then the monthly chart beside "where the solar went / what it saved" (c-split,
 stacked % bars); then six finding cards (big number + one line + link). Then: Latest (figure row),
 sunlight (c-sun + c-psh), predictions (c-daily, model table), best days (c-cal), the grid account
-(c-flow with a billed line + c-self, stats row from `grid`, slab value), bills (c-heat with the
-feels-like dotted fit), panel health (c-pr + month table, May/ERA5 and winter-test notes), white
-roof + what we got wrong, data table. Ten charts. Keep the top light on text. Technical depth
+(c-flow with a billed line + c-self: one stacked bar per metered day, dullest to sunniest, used vs
+exported), bills (c-heat: use binned by 1 °C with the feels-like estimate dotted; c-heat2: import
+and export binned the same way; `by_temp`, `temp_note`), panel health (c-pr + month table, May/ERA5 and winter-test notes), white
+roof + what we got wrong, data table. Eleven charts. Keep the top light on text. Technical depth
 lives in the archive. Writing: plain, first-person plural, hunch → test → result. Short direct sentences; no
 em-dash asides or stock phrases. Every chart has a one-line caption saying what it shows.
 Every claim from outside this data links its source in the footer. No to-do lists or

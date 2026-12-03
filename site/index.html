@@ -231,17 +231,25 @@ footer p{max-width:none}
 <section class="band" id="bills">
 <div class="wrap">
   <h2>Why the bills went up anyway</h2>
-  <div class="row">
+  <p>Daily use went from about 19 kWh in February to 35 in June while the panels worked normally. The reason is heat. Group the days by how warm they were and the pattern is plain: the house uses a steady amount until about <span data-k="hinge.tb">25.5</span> °C, then about <span data-k="hinge.slope">2.2</span> kWh more for every extra degree. That is the air conditioning.</p>
+  <div class="pair">
     <div class="panel">
-      <div class="plot tall" id="c-heat"></div>
-      <p class="cap">Household use per day against that day's average air temperature. Coloured days are known household events, left out of the fit. Dotted line: what the same kind of fit predicts from each day's "feels like" temperature, averaged over days with the same air temperature.</p>
+      <h3>Household use by temperature</h3>
+      <div class="plot" id="c-heat"></div>
+      <p class="cap">Bars: average kWh used per day, for days grouped by their average air temperature (to the nearest degree). Dotted line: the same estimate made from each day's "feels like" temperature instead.</p>
     </div>
-    <div>
-      <p style="margin-top:0">Daily use went from about 19 kWh in February to 35 in June while the panels worked normally. Below about <span data-k="hinge.tb">25.5</span> °C the house uses a steady <span data-k="hinge.base">18.8</span> kWh a day; above it, each degree adds about <span data-k="hinge.slope">2.2</span> kWh.</p>
-      <p>The data shows the household's own story too: use fell about 156 kWh while the house was mostly empty from 16 to 23 May, and guests from 30 September to 8 October added about 86 kWh.</p>
-      <p>The "feels like" temperature, which adds humidity, explains daily use no better (<span data-k="feels.pct">45</span>% of the variation against <span data-k="feels.air_pct">45</span>%). Here the two rise and fall together, so plain temperature already carries the signal.</p>
+    <div class="panel">
+      <h3>Bought and sent back, by temperature</h3>
+      <div class="plot" id="c-heat2"></div>
+      <p class="cap">The same days. Blue: average kWh bought from the grid per day. Gold: average kWh sent to the grid per day.</p>
     </div>
   </div>
+  <div class="stats">
+    <div class="fig"><b><span data-k="temp_note.cool_use">18.5</span> → <span data-k="temp_note.hot_use">35.4</span></b><span>kWh used a day, at 24 °C or below → 32 °C or above</span></div>
+    <div class="fig"><b class="rain"><span data-k="temp_note.cool_imp">12.1</span> → <span data-k="temp_note.hot_imp">26.7</span></b><span>kWh bought a day, cool days → hot days</span></div>
+    <div class="fig"><b class="sun"><span data-k="temp_note.cool_exp">6.9</span> → <span data-k="temp_note.hot_exp">5</span></b><span>kWh sent back a day, cool days → hot days</span></div>
+  </div>
+  <p>On hot days the house buys about twice as much and sends back less, because the air conditioning uses solar that would otherwise go to the grid. Household events are left out of these averages: use fell about 156 kWh while the house was mostly empty from 16 to 23 May, and guests from 30 September to 8 October added about 86 kWh. The "feels like" temperature, which adds humidity, explains daily use no better than plain temperature (<span data-k="feels.pct">45</span>% of the variation against <span data-k="feels.air_pct">45</span>%), because here the two rise and fall together.</p>
 </div>
 </section>
 
@@ -422,19 +430,21 @@ footer p{max-width:none}
     L.yaxis.title={text:'kWh'};L.margin.b=56;
     draw('c-self',[{type:'bar',x:px,y:P.map(function(p){return p.s}),name:'Used at home',marker:{color:c('pv')},hovertemplate:'%{x}: %{y:.1f} kWh used at home<extra></extra>'},
       {type:'bar',x:px,y:P.map(function(p){return Math.max(0,p.g-p.s)}),name:'Sent to the grid',marker:{color:c('sun')},hovertemplate:'%{x}: %{y:.1f} kWh sent out<extra></extra>'}],L);
-    // 5. heat
-    var H=D.hinge,grp=[['','Ordinary day',c('muted'),5],['away','House mostly empty, May',c('rain'),8],['guests','Guests, Sep–Oct',c('sun'),8],['dip','Unexplained dip, July',c('rust'),8]];
-    var t=H.points.map(function(p){return p.t}),tmin=Math.min.apply(null,t),tmax=Math.max.apply(null,t),xs=[tmin,H.tb,tmax];
-    var tr5=grp.map(function(g){var p=H.points.filter(function(q){return q.e===g[0]});
-      return {type:'scatter',mode:'markers',x:p.map(function(q){return q.t}),y:p.map(function(q){return q.y}),name:g[1],
-        marker:{color:g[2],size:g[3],opacity:g[0]?0.95:0.45},hovertemplate:'%{y:.1f} kWh at %{x:.1f} °C<extra></extra>'}});
-    tr5.push({type:'scatter',mode:'lines',x:xs,y:xs.map(function(x){return H.base+H.slope*Math.max(0,x-H.tb)}),name:'Fitted line',line:{color:c('pv'),width:2.5},hoverinfo:'skip'});
+    // 5. use, bought and sent back by temperature
+    var BT=D.by_temp,bx=BT.map(function(b){return b.t});
+    L=base(300);L.xaxis.title={text:'average air temperature that day, °C'};L.yaxis.title={text:'kWh per day'};L.margin.b=86;L.legend.y=-0.36;L.bargap=0.2;L.xaxis.dtick=2;
+    var tr5=[{type:'bar',x:bx,y:BT.map(function(b){return b.use}),name:'Used by the house',marker:{color:c('pv')},customdata:BT.map(function(b){return b.n}),
+      hovertemplate:'%{x} °C: %{y:.1f} kWh a day (%{customdata} days)<extra></extra>'}];
     var F=D.feels;if(F&&F.on_air){var Q=F.on_air;
-      tr5.push({type:'scatter',mode:'lines',x:Q.map(function(q){return q.t}),y:Q.map(function(q){return q.y}),name:'Fit using feels-like temperature',
-        customdata:Q.map(function(q){return [q.f,q.n]}),line:{color:c('ink'),width:1.8,dash:'dot'},
-        hovertemplate:'air %{x:.0f} °C (feels like %{customdata[0]:.1f} °C, %{customdata[1]} days): %{y:.1f} kWh expected<extra></extra>'})}
-    L=base(320);L.xaxis.title={text:'average air temperature that day, °C'};L.yaxis.title={text:'kWh per day'};L.margin.b=70;L.legend.y=-0.3;
+      tr5.push({type:'scatter',mode:'lines',x:Q.map(function(q){return q.t}),y:Q.map(function(q){return q.y}),name:'Estimate from feels-like temperature',
+        customdata:Q.map(function(q){return q.f}),line:{color:c('ink'),width:1.8,dash:'dot'},
+        hovertemplate:'%{x} °C air (feels like %{customdata:.1f} °C): %{y:.1f} kWh expected<extra></extra>'})}
     draw('c-heat',tr5,L);
+    L=base(300);L.xaxis.title={text:'average air temperature that day, °C'};L.yaxis.title={text:'kWh per day'};L.margin.b=86;L.legend.y=-0.36;L.xaxis.dtick=2;
+    draw('c-heat2',[{type:'scatter',mode:'lines+markers',x:bx,y:BT.map(function(b){return b.imp}),name:'Bought from the grid',line:{color:c('rain'),width:2.4},marker:{size:6},
+        hovertemplate:'%{x} °C: %{y:.1f} kWh bought a day<extra></extra>'},
+      {type:'scatter',mode:'lines+markers',x:bx,y:BT.map(function(b){return b.exp}),name:'Sent to the grid',line:{color:c('sun'),width:2.4},marker:{size:6},
+        hovertemplate:'%{x} °C: %{y:.1f} kWh sent out a day<extra></extra>'}],L);
     // 6b. performance ratio
     var PR=D.pr.months,pm=PR.map(function(m){return m.m});
     L=base(300);L.xaxis.type='category';L.yaxis.title={text:'performance ratio'};
