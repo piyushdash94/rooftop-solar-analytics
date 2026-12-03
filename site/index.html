@@ -204,27 +204,44 @@ footer p{max-width:none}
 <section class="band alt" id="grid">
 <div class="wrap">
   <h2>The grid account</h2>
-  <p>One two-way meter records what the house buys and what it sends back, and each month the bill charges only for the difference. So net usage plus export equals what was bought, not what the panels made: generation is the export plus the solar used at home, and only the solar meter sees it.</p>
+  <p>One two-way meter counts what the house buys and what it sends back. The bill charges only for the difference.</p>
+  <div class="stats">
+    <div class="fig"><b class="pv"><span data-k="grid.used_pct">56</span>%</b><span>of all solar used at home; <span data-k="grid.exp_pct">44</span>% sent out</span></div>
+    <div class="fig"><b class="sun"><span data-k="grid.sunny_exp">54</span>%</b><span>sent out on sunny days, <span data-k="grid.dull_exp">18</span>% on dull ones</span></div>
+    <div class="fig"><b class="rain"><span data-k="grid.imp_max.kwh">48.5</span> kWh</b><span>bought on <span data-k="grid.imp_max.d">3 Jun</span>, the most in a day</span></div>
+    <div class="fig"><b><span data-k="grid.netx_n">3</span> of <span data-k="grid.days">293</span></b><span>days sent out more than they bought</span></div>
+  </div>
   <div class="pair">
     <div class="panel">
-      <h3>Bought, sent back and billed, per day</h3>
+      <h3>Bought, sent back and billed, by month</h3>
       <div class="plot" id="c-flow"></div>
-      <p class="cap">Monthly averages. Above zero: what the house used, from solar directly and from the grid. Below zero: solar sent out. Line: the units actually billed.</p>
+      <p class="cap">kWh per day, monthly average. Above zero: what the house used, from solar and from the grid. Below zero: solar sent out. Line: the units billed.</p>
     </div>
     <div class="panel">
       <h3>Each day's solar: used at home or sent out</h3>
       <div class="plot" id="c-self"></div>
-      <p class="cap">One bar per day with both meters (<span data-k="grid.self_n">41</span> days, from 21 October), sorted from the dullest day to the sunniest. Bar height is what the panels made that day.</p>
+      <p class="cap">One bar per day with both meters (<span data-k="grid.self_n">41</span> days from 21 October), dullest to sunniest. The house uses about <span data-k="grid.sunny_use">6.1</span> kWh while the sun is up, so sunny days export more than half.</p>
     </div>
   </div>
-  <div class="stats">
-    <div class="fig"><b class="pv"><span data-k="grid.used_pct">56</span>%</b><span>of all solar used at home, <span data-k="grid.exp_pct">44</span>% exported</span></div>
-    <div class="fig"><b><span data-k="grid.netx_n">3</span> days</b><span>of <span data-k="grid.days">293</span> sent out more than they bought</span></div>
-    <div class="fig"><b class="rain"><span data-k="grid.imp_max.kwh">48.5</span> kWh</b><span>bought on <span data-k="grid.imp_max.d">3 Jun</span>, the peak</span></div>
-    <div class="fig"><b><span data-k="grid.imp_last">12.9</span> kWh</b><span>bought a day in <span data-k="grid.imp_last_m">November</span>, from <span data-k="grid.imp_peak">26.5</span> in <span data-k="grid.imp_peak_m">June</span></span></div>
+  <div class="pair">
+    <div class="panel">
+      <h3>What a solar unit saves</h3>
+      <div class="table-wrap"><table>
+      <thead><tr><th>Billed units in the month</th><th>Tariff</th><th>Saved per solar unit</th></tr></thead>
+      <tbody>
+      <tr><td>Above 400</td><td>₹6.10</td><td><b>₹6.34</b></td></tr>
+      <tr><td>201 to 400</td><td>₹5.70</td><td>₹5.93</td></tr>
+      <tr><td>51 to 200</td><td>₹4.70</td><td>₹4.89</td></tr>
+      <tr><td>Up to 50</td><td>₹2.90</td><td>₹3.02</td></tr>
+      </tbody></table></div>
+      <p class="cap">Plus 4% electricity duty. Solar removes units from the top of the bill, so each unit saves at the highest slab the bill reaches.</p>
+    </div>
+    <div>
+      <p style="margin-top:0">Billed units stayed above 400 in <span data-k="worth.top_months">6</span> of <span data-k="worth.n">10</span> months, so most solar units saved the full ₹<span data-k="worth.top">6.34</span>. In <span data-k="worth.latest.m">Nov</span> only <span data-k="worth.latest.net">215</span> units were billed and a unit saved ₹<span data-k="worth.latest.per_kwh">6.11</span>. Across all months the average is ₹<span data-k="worth.avg">6.25</span>.</p>
+      <p>The house paid ₹<span class="num" data-k="money.paid">22,859</span> in all; without solar the same electricity would have cost about ₹<span class="num" data-k="money.without">44,796</span>. About ₹<span data-k="worth.other_typ">158</span> a month of meter rent and fixed charges is beyond solar's reach.</p>
+      <p class="note">Net usage plus export equals what was bought, not what the panels made. Generation is export plus the solar used at home, and only the solar meter records it. Daily buying shows no weekday pattern (<span data-k="grid.wk_lo">18</span> to <span data-k="grid.wk_hi">19.4</span> kWh on every day).</p>
+    </div>
   </div>
-  <p>On dull days the house uses almost all its solar: only <span data-k="grid.dull_exp">18</span>% goes out. On sunny days more than half does (<span data-k="grid.sunny_exp">54</span>%), because daytime use tops out around <span data-k="grid.sunny_use">6.1</span> kWh. More panels would mostly mean more export credit. The three days with more export than import were 22 May (the house nearly empty), 11 July and 27 November. Use does not depend on the day of the week: imports average <span data-k="grid.wk_lo">18</span> to <span data-k="grid.wk_hi">19.4</span> kWh on every weekday.</p>
-  <p><b>What a unit is worth.</b> The tariff has four slabs, from ₹2.90 a unit for the first 50 to ₹6.10 above 400, plus 4% duty. Solar removes units from the top of the bill, so while the billed units stay above 400 each solar unit saves ₹<span data-k="worth.top">6.34</span>. That held in <span data-k="worth.top_months">6</span> of <span data-k="worth.n">10</span> months. In <span data-k="worth.latest.m">Nov</span> only <span data-k="worth.latest.net">215</span> units were billed, so a solar unit saved ₹<span data-k="worth.latest.per_kwh">6.11</span>. The house paid ₹<span class="num" data-k="money.paid">22,859</span> in all; the same electricity without solar would have cost about ₹<span class="num" data-k="money.without">44,796</span>. About ₹<span data-k="worth.other_typ">158</span> a month of meter rent and fixed charges is beyond solar's reach.</p>
 </div>
 </section>
 
