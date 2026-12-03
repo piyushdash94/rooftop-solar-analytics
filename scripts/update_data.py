@@ -128,6 +128,7 @@ def main() -> None:
     cur = d[d.index > (last_end if last_end is not None else d.index.min())].dropna(subset=["generation_kwh"])
     mtd = None
     if len(cur):
+        cur = cur[cur.index.to_period("M") == cur.index[0].to_period("M")]  # the first unbilled month only
         mo = cur.index[0].month
         fmo = next((x for x in fc if x["month"] == mo), None)
         dim = cur.index[0].days_in_month

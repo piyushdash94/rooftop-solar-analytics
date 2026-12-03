@@ -37,7 +37,7 @@ site/archive/index.html        the long technical article, frozen 18 Nov 2026 (d
 site/cities/index.html         twelve-cities page, frozen (do not edit)
 article/archive/               archived article as blog.md, PDF, figures, references.json
 app/streamlit_app.py           interactive explorer
-tests/                         42 tests; test_site.py keeps page and data.json in step
+tests/                         43 tests; test_site.py keeps page and data.json in step
 ```
 
 Prose numbers that will change belong in data.json with a data-k binding; add the field in
@@ -80,6 +80,24 @@ it generalises. Scratch ERA5 run: bill-fitted ERA5 physics −6% (its η absorbs
 over-brightness, so dry-season days come out low). Exact export never exceeds the ERA5 or line
 prediction and exceeds NASA physics once (28 Jul, +0.9 kWh) in 263 days. The page's daily-total
 row no longer marks a winner.
+
+## November 2026, complete but not yet billed (added 2026-12-03)
+
+Exact data: generation 21 Nov – 1 Dec from the portal meter table (photos); November daily
+import/export from the TPCODL xlsx (`daily_meter.csv` now runs to 30 Nov). Both chain from the
+October closing readings to the 1 Dec cumulative readings within 0.01 kWh
+(`test_daily_readings_chain_onto_the_exact_meter_table`). The xlsx confirms the scaled chart-read
+import for 1–12 Nov to ±0.12 kWh/day. November: generation 329.04, import 385.75, export 170.56,
+demand 544.2 (18.1 kWh/day, on the hinge base), self-use 48%, self-sufficiency 29%, bill offset
+60%; energy charge on 215.2 net kWh ≈ ₹974 (estimate; the bill adds fixed charges).
+Weather: NASA GHI 1–28 Nov 4.00 vs typical 4.22 (2016–2025 range 3.70–4.48): second-darkest
+November in 11 years (cyclone 18–20 Nov). NASA sunlight for 29–30 Nov not yet out; ERA5 runs at
+1.00× NASA in November. Typical-Nov forecast 364 (p10 343) → actual 329 (−9.6%), almost all
+weather. With actual weather, physics expected ≈ 340 (+3% high; 1–28 Nov +2.6%), the line ≈ 315
+(−4%). The line's typical forecast (333) landing close is cancelling errors (winter geometry
+under-forecast + dark month). Blind daily test now 38 days (to 28 Nov): physics MAE 1.07 kWh,
+bias +3.4%, R² 0.88; line 1.33, −3.8%, 0.83; persistence 2.7. A ~3% November over-forecast is
+within the monthly scatter (LOO 3.1%); it is the first point for the Nov→Feb dust rule.
 
 ## Data state as of 2026-11-24 (through the October bill)
 

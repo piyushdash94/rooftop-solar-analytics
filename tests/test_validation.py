@@ -155,3 +155,20 @@ def test_daily_portal_reconciles_on_corrected_dates():
     p["period_end"] = pd.to_datetime(p.printed_end)
     rp = reconcile_daily(p)
     assert abs(rp.import_diff.iloc[1]) / b.import_kwh.iloc[1] > 0.05   # March, printed dates
+
+
+def test_daily_readings_chain_onto_the_exact_meter_table():
+    """Daily solar-meter and import values for November add up, from the October bill's closing
+    readings, to the portal's exact start-of-day cumulative readings on 1 December."""
+    from solar_analytics.config import DATA_DIR as DATA  # noqa: PLC0415
+
+    gen = pd.read_csv(DATA / "daily_generation.csv", parse_dates=["date"], index_col="date")
+    meter = pd.read_csv(DATA / "daily_meter.csv", parse_dates=["date"], index_col="date")
+    cum = pd.read_csv(DATA / "portal_cumulative.csv").set_index(["start_of_day", "parameter"])
+    reads = pd.read_csv(DATA / "meter_readings.csv").set_index(["reading_date", "parameter"])
+    cum, reads = cum.reading_kwh, reads.reading_kwh
+    nov = slice("2026-11-01", "2026-11-30")
+    g = reads["2026-10-31", "generation"] + gen.generation_kwh[nov].sum()
+    i = reads["2026-10-31", "import"] + meter.import_kwh[nov].sum()
+    assert abs(g - cum["2026-12-01", "generation"]) < 0.01
+    assert abs(i - cum["2026-12-01", "import"]) < 0.01
