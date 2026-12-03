@@ -243,6 +243,7 @@ def main() -> None:
                     "sun": ls["nasa"], "sun_typ": ls["typ"], "sun_vs": r((ls["nasa"] / ls["typ"] - 1) * 100, 0),
                     "darker_years": int((yrs < ls["nasa"]).sum()), "n_years": int(len(yrs))}
     latest_check["sun_below"] = r(abs(latest_check["sun_vs"]), 0)
+    latest_check["without"] = r(lm["billed"] + lm["saved"], 0)
     latest_check["exp_short"] = r(abs(latest_check["vs_exp"]))
     latest_check["exp_dir"] = "below" if latest_check["vs_exp"] < 0 else "above"
 
