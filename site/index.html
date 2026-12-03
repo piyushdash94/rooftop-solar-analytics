@@ -50,7 +50,9 @@ a{color:var(--pv)} a:focus-visible{outline:2px solid var(--sun);outline-offset:2
 .panel .sub{color:var(--muted);font-size:.9rem;margin:0 0 .3rem;max-width:none}
 .plot{width:100%;height:300px}
 .plot.tall{height:340px} .plot.short{height:190px} .plot.cal{height:250px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(15.5rem,1fr));gap:12px 22px;margin-top:14px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 26px;margin-top:14px}
+@media (max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.cards{grid-template-columns:minmax(0,1fr)}}
 .card{border-top:3px solid var(--pv);padding-top:10px}
 .card.sun{border-color:var(--sun)} .card.rain{border-color:var(--rain)} .card.rust{border-color:var(--rust)} .card.ink{border-color:var(--ink)}
 .card b{display:block;font-size:1.6rem;line-height:1.1;font-variant-numeric:tabular-nums}
@@ -124,12 +126,12 @@ footer p{max-width:none}
 
   <h2 id="findings" style="margin-top:28px">What we found</h2>
   <div class="cards">
-    <div class="card"><b><span data-k="headline.r2">91</span>%</b><p>of the month-to-month change comes down to sunlight. Our model predicts a day to within about <span data-k="holdout.physics.mae">1.1</span> kWh. <a href="#predictions">The test</a></p></div>
-    <div class="card rain"><b>+<span data-k="hinge.slope">2.2</span> kWh</b><p>a day for every degree above about <span data-k="hinge.tb">25.5</span> °C. The air conditioning, not the panels, is why the bills rose. <a href="#bills">Use and heat</a></p></div>
-    <div class="card sun"><b>₹<span data-k="worth.top">6.34</span></b><p>saved by each solar unit while the bill stays above 400 units. In winter, when the bill is smaller, a unit saves less. <a href="#grid">Net metering</a></p></div>
-    <div class="card"><b><span data-k="grid.sunny_exp">54</span>%</b><p>of the solar on a sunny day goes to the grid: the house uses only about <span data-k="grid.sunny_use">6.1</span> kWh while the sun is up. <a href="#grid">The grid account</a></p></div>
-    <div class="card rust"><b><span data-k="headline.may">−8.6</span>%</b><p>in May, the only clear shortfall. A second weather source says May was normal, so it stays open. <a href="#health">Panel health</a></p></div>
-    <div class="card ink"><b>1 day</b><p>off: the bills print every reading date a day late. The daily meter data proved it. <a href="#wrong">What we got wrong</a></p></div>
+    <div class="card rain"><b><span data-k="temp_note.ratio">2.2</span>×</b><p>more grid power bought on hot days than cool ones (<span data-k="temp_note.cool_imp">12.1</span> → <span data-k="temp_note.hot_imp">26.7</span> kWh a day). The air conditioning, not the panels, sets the bill. <a href="#bills">Use and heat</a></p></div>
+    <div class="card sun"><b>1 : 1</b><p>Each unit sent out cancels a unit bought at full price, so running appliances at noon saves nothing extra. Only <span data-k="grid.netx_n">3</span> days ever exported more than they bought. <a href="#grid">Net metering</a></p></div>
+    <div class="card"><b>₹<span data-k="extra_kw.saved">6,798</span></b><p>more saved so far if the roof had one extra kW. But each extra unit is worth ₹<span data-k="extra_kw.per_kwh">5.81</span>, against ₹<span data-k="worth.avg">6.25</span> now, because it comes off cheaper slabs. <a href="#grid">Slabs</a></p></div>
+    <div class="card ink"><b>−<span data-k="headline.jul">21</span>%</b><p>sunlight in July, and August was close behind: the darkest monsoon in ten years. 2026 undersells the panels; a typical year gives about <span data-k="headline.year">4,535</span> kWh. <a href="#sun">Sunlight</a></p></div>
+    <div class="card rust"><b><span data-k="heat.hot_loss">8.8</span>%</b><p>of April's output lost to heat. With heat taken out the panels hold steady; only May fell short, and a second weather source disputes even that. <a href="#health">Panel health</a></p></div>
+    <div class="card sun"><b>+<span data-k="headline.white">507</span> kWh</b><p>a year, about 11% more, if the roof under these two-sided panels were white instead of dark concrete. A model estimate, not yet measured. <a href="#more">The roof</a></p></div>
   </div>
 </div>
 </section>
@@ -316,7 +318,7 @@ footer p{max-width:none}
 <section class="band">
 <div class="wrap">
   <div class="pair" style="margin-top:0">
-    <div>
+    <div id="more">
       <h2>One way to get more</h2>
       <p>Bifacial panels also collect light reflected onto their backs, and over dark concrete that is little. Painting the roof under them white could add about <span data-k="headline.white">507</span> kWh a year, around 11%, after allowing for the extra light warming the panels. That is a model estimate, not yet measured here.</p>
     </div>

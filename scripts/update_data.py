@@ -306,6 +306,18 @@ def main() -> None:
                  "cool_imp": r(np.average(cool.imp, weights=cool.n)), "hot_imp": r(np.average(hot.imp, weights=hot.n)),
                  "cool_exp": r(np.average(cool.exp, weights=cool.n)), "hot_exp": r(np.average(hot.exp, weights=hot.n))}
 
+    temp_note["ratio"] = r(temp_note["hot_imp"] / temp_note["cool_imp"], 1)
+
+    # ---- what one more kW of the same panels would have saved: each month's net bill falls by a
+    #      third of that month's generation; the slabs decide what each extra unit is worth
+    xs, xk = 0.0, 0.0
+    for b in bills.itertuples():
+        net = b.import_kwh - b.export_kwh
+        extra = b.generation_kwh / SITE.kwp
+        xs += tariff.cost(net) - tariff.cost(max(net - extra, 0.0))
+        xk += extra
+    extra_kw = {"saved": r(xs, 0), "kwh": r(xk, 0), "per_kwh": r(xs / xk, 2)}
+
     paid = float(bills.billed_amount_inr.sum())
     saved = float(f["saved_total"].replace(",", ""))
     money = {"paid": r(paid, 0), "without": r(paid + saved, 0), "cut": r(saved / (paid + saved) * 100, 0),
@@ -330,7 +342,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.generation_kwh.last_valid_index().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "money": money, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "money": money, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "extra_kw": extra_kw, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "feels": {**{k: (r(v, 2) if not isinstance(v, list) else [{kk: r(vv, 2) for kk, vv in x.items()} for x in v])
                      for k, v in (hinge.get("feels") or {}).items()},
                   **({"pct": r(hinge["feels"]["r2"] * 100, 0), "air_pct": r(hinge["feels"]["r2_air"] * 100, 0)}
