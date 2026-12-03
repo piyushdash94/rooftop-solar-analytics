@@ -41,3 +41,4 @@ date,generation_kwh,import_kwh,gen_source,imp_source
 2026-11-29,5.893,11.513,"portal table, exact","portal table, exact"
 2026-11-30,10.308,12.635,"portal table, exact","portal table, exact"
 2026-12-01,12.571,13.879,"portal table, exact","portal table, exact"
+2026-12-02,,12.662,,"portal table, exact"
