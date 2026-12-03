@@ -37,7 +37,7 @@ site/archive/index.html        the long technical article, frozen 18 Nov 2026 (d
 site/cities/index.html         twelve-cities page, frozen (do not edit)
 article/archive/               archived article as blog.md, PDF, figures, references.json
 app/streamlit_app.py           interactive explorer
-tests/                         43 tests; test_site.py keeps page and data.json in step
+tests/                         44 tests; test_site.py keeps page and data.json in step
 ```
 
 Prose numbers that will change belong in data.json with a data-k binding; add the field in
@@ -211,6 +211,10 @@ comparison (`story.compute()["models"]`).
   line; import never below 7.5 kWh/day, so not fully empty. occupancy.csv = 8 days. The old
   7.5-day/~190 kWh calibration is retired. Generation is never adjusted.
 - Bill offset 46% = self-sufficiency 26% + export credits 20%; shown as a donut chart.
+- Feels-like (2026-12-03, owner's question on the artifact): ERA5 apparent temperature
+  (`raw/openmeteo_daily_feelslike_2026.csv`) explains daily demand no better than air (hinge R²
+  0.45 both; knee ~30.5 °C apparent); on hot days humidity vs the air-hinge residual r 0.03; air and
+  apparent r 0.85. `daily_demand["feels"]`; one sentence on the page; demand stays on air T.
 - Guests (owner-confirmed): 30 Sep – 8 Oct (9 days, straddles two bills), +86 kWh vs the hinge
   line (~10 kWh/day). October's other days still ~3 kWh/day above the line: unexplained.
   Unexplained dip 10–11 July (−23 kWh). Likely long daytime outage: 2 Sep only; 2–3 h cuts are

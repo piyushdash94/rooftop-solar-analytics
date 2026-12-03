@@ -291,6 +291,9 @@ def main() -> None:
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
         "money": money, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "feels": {**{k: r(v, 2) for k, v in (hinge.get("feels") or {}).items()},
+                  **({"pct": r(hinge["feels"]["r2"] * 100, 0), "air_pct": r(hinge["feels"]["r2_air"] * 100, 0)}
+                     if hinge.get("feels") else {})},
         "hinge": {"base": r(hinge["base"]), "slope": r(hinge["slope"]), "tb": r(hinge["tb"]),
                   "points": [{"t": p["t"], "y": p["y"], "e": p["e"]} for p in hinge["points"]]},
     }

@@ -21,6 +21,7 @@ data/raw/*
 !data/raw/nasa_power_daytemp.csv
 !data/raw/nasa_power_daytemp_2016_2025.csv
 !data/raw/openmeteo_hourly_2026.csv
+!data/raw/openmeteo_daily_feelslike_2026.csv
 !data/raw/cities/
 # build scratch
 article/.print.html

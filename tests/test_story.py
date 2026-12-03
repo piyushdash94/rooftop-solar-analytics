@@ -172,3 +172,10 @@ def test_sunlit_hours_temperature_is_warmer_and_changes_no_conclusion(B):
     assert t["shift_max"] < 2.0
     r = {m["month"]: m["resid"] for m in B["monthly"]}
     assert r["May"] < -8 and t["may_24h"] < -8
+
+
+def test_feels_like_temperature_adds_nothing_over_air(B):
+    """Apparent temperature (ERA5, humidity included) explains daily household use no better than
+    air temperature, and humidity does not line up with what air temperature leaves unexplained."""
+    f = B["daily_demand"]["feels"]
+    assert f["r2"] < f["r2_air"] + 0.03 and abs(f["hum_r"]) < 0.2

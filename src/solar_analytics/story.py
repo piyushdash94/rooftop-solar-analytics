@@ -124,6 +124,30 @@ def _dust_clock(rain: pd.Series, start_clean: bool) -> pd.Series:
     return pd.Series(out, rain.index)
 
 
+def _feels_like_check(n: pd.DataFrame, r2_air: float, tb: float, c) -> dict | None:
+    """Does the "feels like" (apparent) temperature, which adds humidity, explain daily use better
+    than air temperature? Same hinge, same ordinary days; apparent temperature from ERA5 (Open-Meteo).
+    Also: on days above the knee, does humidity line up with what air temperature leaves unexplained?"""
+    path = RAW_DIR / "openmeteo_daily_feelslike_2026.csv"
+    if not path.exists():
+        return None
+    o = pd.read_csv(path, parse_dates=["date"], index_col="date")
+    m = n.join(o).dropna(subset=["apparent_temperature_mean"])
+    y = m.demand.to_numpy()
+    best = None
+    for k in np.arange(22.0, 38.0, 0.25):
+        X = np.c_[np.ones(len(m)), np.maximum(0, m.apparent_temperature_mean - k)]
+        cf, res, *_ = np.linalg.lstsq(X, y, rcond=None)
+        r2 = 1 - res[0] / ((y - y.mean()) ** 2).sum()
+        if best is None or r2 > best[0]:
+            best = (float(r2), float(k), cf)
+    hot = m[tb < m.T2M]
+    res_air = hot.demand - (c[0] + c[1] * (hot.T2M - tb))
+    return {"r2": best[0], "tb": best[1], "slope": float(best[2][1]), "r2_air": float(r2_air), "n": int(len(m)),
+            "hum_r": float(np.corrcoef(res_air, hot.relative_humidity_2m_mean)[0, 1]),
+            "corr_air": float(np.corrcoef(m.T2M, m.apparent_temperature_mean)[0, 1])}
+
+
 def _daily_demand(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
     """Daily household demand from the portal's import/export plus modelled generation.
 
@@ -169,7 +193,9 @@ def _daily_demand(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
     share = sunny.export_kwh / sunny.gen
     cut = sunny[(share < 0.05) & (sunny.import_kwh < sunny.import_kwh.median())]
     wd = n.groupby(n.index.dayofweek).res.mean()
+    feels = _feels_like_check(n, r2, tb, c)
     return {"base": float(c[0]), "slope": float(c[1]), "tb": tb, "r2": r2, "sd": float(n.res.std()),
+            "feels": feels,
             "n": int(len(n)), "events": ev, "oct_rest": float(rest.res.mean()),
             "outage_days": [str(i.date()) for i in cut.index], "wd_range": float(wd.max() - wd.min()),
             "imp_p5": float(n.import_kwh.quantile(0.05)),
