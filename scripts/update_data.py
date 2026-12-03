@@ -283,7 +283,11 @@ def main() -> None:
             "noexp_n": int((dm.export_kwh < 0.5).sum()),
             "self_slope": r(sl, 2), "self_third": r(sl * 100, 0), "self_n": int(len(jm)),
             "self_pts": [{"g": r(x, 2), "s": r(y, 2), "d": day(i)} for i, x, y in zip(jm.index, jm.generation_kwh, su, strict=True)],
-            "self_ic": r(ic, 2), "wk_lo": r(wk.min()), "wk_hi": r(wk.max()),
+            "self_ic": r(ic, 2),
+            **{f"{k}_exp": r((1 - su[mk].sum() / jm.generation_kwh[mk].sum()) * 100, 0) for k, mk in
+               (("dull", jm.generation_kwh < 6), ("sunny", jm.generation_kwh >= 12))},
+            "sunny_n": int((jm.generation_kwh >= 12).sum()), "dull_n": int((jm.generation_kwh < 6).sum()),
+            "sunny_use": r(su[jm.generation_kwh >= 12].mean()), "wk_lo": r(wk.min()), "wk_hi": r(wk.max()),
             "imp_first": r(mo_imp.iloc[0]), "imp_peak": r(mo_imp.max()), "imp_peak_m": mo_imp.idxmax().strftime("%B"),
             "imp_last": r(mo_imp.iloc[-1]), "imp_last_m": mo_imp.index[-1].strftime("%B"),
             "used_kwh": r(gen_tot - exp_tot, 0), "exp_kwh": r(exp_tot, 0),

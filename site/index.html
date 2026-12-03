@@ -119,7 +119,7 @@ footer p{max-width:none}
     <div class="card"><b><span data-k="headline.r2">91</span>%</b><p>of the month-to-month change comes down to sunlight. Our model predicts a day to within about <span data-k="holdout.physics.mae">1.1</span> kWh. <a href="#predictions">The test</a></p></div>
     <div class="card rain"><b>+<span data-k="hinge.slope">2.2</span> kWh</b><p>a day for every degree above about <span data-k="hinge.tb">25.5</span> °C. The air conditioning, not the panels, is why the bills rose. <a href="#bills">Use and heat</a></p></div>
     <div class="card sun"><b>₹<span data-k="worth.top">6.34</span></b><p>saved by each solar unit while the bill stays above 400 units. In winter, when the bill is smaller, a unit saves less. <a href="#grid">Net metering</a></p></div>
-    <div class="card"><b><span data-k="grid.self_third">34</span>%</b><p>of each extra kWh on a sunny day is used at home. The rest goes to the grid as credit. <a href="#grid">The grid account</a></p></div>
+    <div class="card"><b><span data-k="grid.sunny_exp">54</span>%</b><p>of the solar on a sunny day goes to the grid: the house uses only about <span data-k="grid.sunny_use">6.1</span> kWh while the sun is up. <a href="#grid">The grid account</a></p></div>
     <div class="card rust"><b><span data-k="headline.may">−8.6</span>%</b><p>in May, the only clear shortfall. A second weather source says May was normal, so it stays open. <a href="#health">Panel health</a></p></div>
     <div class="card ink"><b>1 day</b><p>off: the bills print every reading date a day late. The daily meter data proved it. <a href="#wrong">What we got wrong</a></p></div>
   </div>
@@ -212,9 +212,9 @@ footer p{max-width:none}
       <p class="cap">Monthly averages. Above zero: what the house used, from solar directly and from the grid. Below zero: solar sent out. Line: the units actually billed.</p>
     </div>
     <div class="panel">
-      <h3>How much of a sunny day the house keeps</h3>
+      <h3>Each day's solar: used at home or sent out</h3>
       <div class="plot" id="c-self"></div>
-      <p class="cap">Each dot is a day with both meters (<span data-k="grid.self_n">41</span> days). Solid line: fitted. Dotted line: if the house used every unit it made.</p>
+      <p class="cap">One bar per day with both meters (<span data-k="grid.self_n">41</span> days, from 21 October), sorted from the dullest day to the sunniest. Bar height is what the panels made that day.</p>
     </div>
   </div>
   <div class="stats">
@@ -223,7 +223,7 @@ footer p{max-width:none}
     <div class="fig"><b class="rain"><span data-k="grid.imp_max.kwh">48.5</span> kWh</b><span>bought on <span data-k="grid.imp_max.d">3 Jun</span>, the peak</span></div>
     <div class="fig"><b><span data-k="grid.imp_last">12.9</span> kWh</b><span>bought a day in <span data-k="grid.imp_last_m">November</span>, from <span data-k="grid.imp_peak">26.5</span> in <span data-k="grid.imp_peak_m">June</span></span></div>
   </div>
-  <p>The house keeps about a third of each extra kWh on a sunny day and sends the rest out, so more panels would mostly mean more export credit. The three days with more export than import were 22 May (the house nearly empty), 11 July and 27 November. Use does not depend on the day of the week: imports average <span data-k="grid.wk_lo">18</span> to <span data-k="grid.wk_hi">19.4</span> kWh on every weekday.</p>
+  <p>On dull days the house uses almost all its solar: only <span data-k="grid.dull_exp">18</span>% goes out. On sunny days more than half does (<span data-k="grid.sunny_exp">54</span>%), because daytime use tops out around <span data-k="grid.sunny_use">6.1</span> kWh. More panels would mostly mean more export credit. The three days with more export than import were 22 May (the house nearly empty), 11 July and 27 November. Use does not depend on the day of the week: imports average <span data-k="grid.wk_lo">18</span> to <span data-k="grid.wk_hi">19.4</span> kWh on every weekday.</p>
   <p><b>What a unit is worth.</b> The tariff has four slabs, from ₹2.90 a unit for the first 50 to ₹6.10 above 400, plus 4% duty. Solar removes units from the top of the bill, so while the billed units stay above 400 each solar unit saves ₹<span data-k="worth.top">6.34</span>. That held in <span data-k="worth.top_months">6</span> of <span data-k="worth.n">10</span> months. In <span data-k="worth.latest.m">Nov</span> only <span data-k="worth.latest.net">215</span> units were billed, so a solar unit saved ₹<span data-k="worth.latest.per_kwh">6.11</span>. The house paid ₹<span class="num" data-k="money.paid">22,859</span> in all; the same electricity without solar would have cost about ₹<span class="num" data-k="money.without">44,796</span>. About ₹<span data-k="worth.other_typ">158</span> a month of meter rent and fixed charges is beyond solar's reach.</p>
 </div>
 </section>
@@ -416,13 +416,12 @@ footer p{max-width:none}
         text:['Used at home: '+fmt(G.used_kwh)+' kWh','Paid: ₹'+fmt(M.paid)],textposition:'inside',insidetextanchor:'start',textfont:lab('#fff'),hovertemplate:'%{text}<extra></extra>'},
       {type:'bar',orientation:'h',y:['Solar made','Cost of electricity'],x:[G.exp_pct,100*sv/M.without],marker:{color:[c('sun'),c('pv-soft')]},
         text:['Exported: '+fmt(G.exp_kwh)+' kWh','Saved: ₹'+fmt(Math.round(sv))],textposition:'inside',insidetextanchor:'start',textfont:lab(c('ink')),hovertemplate:'%{text}<extra></extra>'}],L);
-    // 4c. how much of a sunny day the house keeps
-    var P=G.self_pts,gx=P.map(function(p){return p.g}),gmax=Math.max.apply(null,gx)+0.5,gmin=Math.max(0,Math.min.apply(null,gx)-0.5);
-    L=base(300);L.xaxis.title={text:'solar made that day, kWh'};L.yaxis.title={text:'used at home, kWh'};L.margin.b=56;L.showlegend=false;
-    draw('c-self',[{type:'scatter',mode:'lines',x:[gmin,gmax],y:[gmin,gmax],line:{color:c('muted'),dash:'dot',width:1.4},hoverinfo:'skip'},
-      {type:'scatter',mode:'lines',x:[gmin,gmax],y:[G.self_ic+G.self_slope*gmin,G.self_ic+G.self_slope*gmax],line:{color:c('pv'),width:2.4},hoverinfo:'skip'},
-      {type:'scatter',mode:'markers',x:gx,y:P.map(function(p){return p.s}),text:P.map(function(p){return p.d}),marker:{color:c('pv'),size:8,opacity:.75},
-        hovertemplate:'%{text}: made %{x:.1f}, used %{y:.1f} kWh<extra></extra>'}],L);
+    // 4c. each metered day's solar, split into kept and sent out, dullest to sunniest
+    var P=G.self_pts.slice().sort(function(a,b){return a.g-b.g}),px=P.map(function(p){return p.d});
+    L=base(300);L.barmode='stack';L.bargap=0.15;L.xaxis.type='category';L.xaxis.showticklabels=false;L.xaxis.title={text:'each day, from the dullest to the sunniest'};
+    L.yaxis.title={text:'kWh'};L.margin.b=56;
+    draw('c-self',[{type:'bar',x:px,y:P.map(function(p){return p.s}),name:'Used at home',marker:{color:c('pv')},hovertemplate:'%{x}: %{y:.1f} kWh used at home<extra></extra>'},
+      {type:'bar',x:px,y:P.map(function(p){return Math.max(0,p.g-p.s)}),name:'Sent to the grid',marker:{color:c('sun')},hovertemplate:'%{x}: %{y:.1f} kWh sent out<extra></extra>'}],L);
     // 5. heat
     var H=D.hinge,grp=[['','Ordinary day',c('muted'),5],['away','House mostly empty, May',c('rain'),8],['guests','Guests, Sep–Oct',c('sun'),8],['dip','Unexplained dip, July',c('rust'),8]];
     var t=H.points.map(function(p){return p.t}),tmin=Math.min.apply(null,t),tmax=Math.max.apply(null,t),xs=[tmin,H.tb,tmax];
