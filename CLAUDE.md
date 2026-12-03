@@ -309,8 +309,8 @@ Self-sufficiency and bill offset are different numbers; prose must say which.
 The current article is the SIMPLE version for a general reader, laid out (2026-12-03, owner's
 reference: the Bhubaneswar Heat Zones page) as full-width bands alternating white and --soft, a
 1120px column, charts in hairline panels two-up (one on phones). Top band: title + one-line dek
-beside four figures; then the monthly chart beside "where the solar went / what it saved" (c-split,
-stacked % bars); then six finding cards (big number + one line + link). Then: Latest (figure row),
+beside a ledger (kWh made / bought / sent back; ₹ billed / saved / % lower; `money`); then the monthly
+chart beside c-money (each bill stacked with what solar saved); then six finding cards (big number + one line + link). Then: Latest (figure row),
 sunlight (c-sun + c-psh), predictions (c-daily, model table), best days (c-cal), the grid account
 (c-flow with a billed line + c-self: one stacked bar per metered day, dullest to sunniest, used vs
 exported), bills (c-heat: use binned by 1 °C with the feels-like estimate dotted; c-heat2: import

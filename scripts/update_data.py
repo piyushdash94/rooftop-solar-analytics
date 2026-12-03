@@ -307,7 +307,9 @@ def main() -> None:
 
     paid = float(bills.billed_amount_inr.sum())
     saved = float(f["saved_total"].replace(",", ""))
-    money = {"paid": r(paid, 0), "without": r(paid + saved, 0), "cut": r(saved / (paid + saved) * 100, 0)}
+    money = {"paid": r(paid, 0), "without": r(paid + saved, 0), "cut": r(saved / (paid + saved) * 100, 0),
+             "gen": r(bills.generation_kwh.sum(), 0), "imp": r(bills.import_kwh.sum(), 0),
+             "exp": r(bills.export_kwh.sum(), 0), "net": r(bills.import_kwh.sum() - bills.export_kwh.sum(), 0)}
 
     hinge = B["daily_demand"]
     out = {

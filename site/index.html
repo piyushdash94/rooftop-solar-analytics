@@ -36,6 +36,10 @@ a{color:var(--pv)} a:focus-visible{outline:2px solid var(--sun);outline-offset:2
 .byline{color:var(--muted);font-size:.92rem;margin:0}
 .head{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px 40px;align-items:end}
 .figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 24px}
+.ledger{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px;align-items:start}
+.ledger .grp{grid-column:1/-1;margin:.5rem 0 0;padding-top:.45rem;border-top:1px solid var(--rule);color:var(--muted);font-size:.85rem;font-weight:600;max-width:none}
+.ledger .grp:first-child{margin-top:0}
+.ledger .fig b{font-size:clamp(1.35rem,2.4vw,1.75rem)}
 .fig b{display:block;font-size:clamp(1.6rem,3vw,2.1rem);line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .fig > span{display:block;color:var(--muted);font-size:.88rem;line-height:1.3;margin-top:.2rem}
 .fig .pv{color:var(--pv)} .fig .sun{color:var(--sun-ink)} .fig .rain{color:var(--rain)} .fig .rust{color:var(--rust)}
@@ -93,24 +97,28 @@ footer p{max-width:none}
       <p class="dek">A 3 kW bifacial system on our family's roof in Bhubaneswar, tracked from electricity bills, daily meter readings and satellite weather.</p>
       <p class="byline">Piyush Dash · Satya Vihar · data to <span data-k="mtd.to">1 December</span> 2026</p>
     </div>
-    <div class="figs">
-      <div class="fig"><b class="pv"><span data-k="headline.gen">3,510</span> kWh</b><span>made since 9 February</span></div>
-      <div class="fig"><b>₹<span data-k="headline.saved">21,937</span></b><span>saved on the bills</span></div>
-      <div class="fig"><b><span data-k="money.cut">49</span>%</b><span>lower bills than without solar</span></div>
-      <div class="fig"><b class="sun">~<span data-k="headline.year">4,535</span></b><span>kWh in a typical year</span></div>
+    <div class="ledger">
+      <p class="grp">Electricity, 9 February to 30 November</p>
+      <div class="fig"><b class="pv"><span data-k="money.gen">3,510</span></b><span>kWh made by the panels</span></div>
+      <div class="fig"><b class="rain"><span data-k="money.imp">5,550</span></b><span>kWh bought from the grid</span></div>
+      <div class="fig"><b class="sun"><span data-k="money.exp">1,533</span></b><span>kWh sent back</span></div>
+      <p class="grp">Money</p>
+      <div class="fig"><b>₹<span data-k="money.paid">22,859</span></b><span>billed for <span data-k="money.net">4,017</span> net units</span></div>
+      <div class="fig"><b class="pv">₹<span data-k="headline.saved">21,937</span></b><span>saved by solar</span></div>
+      <div class="fig"><b><span data-k="money.cut">49</span>%</b><span>lower than without solar</span></div>
     </div>
   </div>
 
   <div class="row">
     <div class="panel">
-      <h3>What it made each month, and what to expect</h3>
+      <h3>What it made each month, and what to expect (about <span data-k="headline.year">4,535</span> kWh a typical year)</h3>
       <div class="plot tall" id="c-year"></div>
       <p class="cap">kWh per day. Dark bars: metered. Pale bars: the forecast from ten years of past weather, with the 10th to 90th percentile year. Dotted: the simpler sunlight regression.</p>
     </div>
     <div class="panel">
-      <h3>Where the solar went, and what it saved</h3>
-      <div class="plot" id="c-split"></div>
-      <p class="cap">Top: the <span data-k="headline.gen">3,510</span> kWh made, split by where it went. Bottom: what the house's electricity would have cost without solar, split into what it paid and what solar saved.</p>
+      <h3>Each bill, and what solar saved</h3>
+      <div class="plot tall" id="c-money"></div>
+      <p class="cap">Each month: what the bill came to (blue) and what solar took off it (pale green). Together they make what the same electricity would have cost without solar.</p>
     </div>
   </div>
 
@@ -432,17 +440,12 @@ footer p{max-width:none}
       {type:'bar',x:ax,y:imp,name:'Bought from the grid',marker:{color:c('rain')},hovertemplate:'%{x}: %{y:.1f} kWh/day bought<extra></extra>'},
       {type:'bar',x:ax,y:exp,name:'Sent to the grid',marker:{color:c('sun')},customdata:exp.map(function(v){return -v}),hovertemplate:'%{x}: %{customdata:.1f} kWh/day sent out<extra></extra>'},
       {type:'scatter',mode:'lines+markers',x:ax,y:D.monthly.map(function(m){return (m.imp-m.exp)/m.days}),name:'Billed (bought − sent)',line:{color:c('ink'),width:2},marker:{size:5,color:c('ink')},hovertemplate:'%{x}: %{y:.1f} kWh/day billed<extra></extra>'}],L);
-    // 4b. where the solar went, and what it saved
-    var G=D.grid,M=D.money,sv=M.without-M.paid;
-    L=base(300);L.barmode='stack';L.margin={l:8,r:8,t:8,b:30};L.showlegend=false;L.bargap=0.45;
-    L.xaxis.ticksuffix='%';L.xaxis.range=[0,100];L.yaxis.visible=false;L.yaxis.autorange='reversed';
-    var lab=function(t){return {size:13,color:t}};
-    draw('c-split',[{type:'bar',orientation:'h',y:['Solar made','Cost of electricity'],x:[G.used_pct,100*M.paid/M.without],marker:{color:[c('pv'),c('rain')]},
-        text:['Used at home: '+fmt(G.used_kwh)+' kWh','Paid: ₹'+fmt(M.paid)],textposition:'inside',insidetextanchor:'start',textfont:lab('#fff'),hovertemplate:'%{text}<extra></extra>'},
-      {type:'bar',orientation:'h',y:['Solar made','Cost of electricity'],x:[G.exp_pct,100*sv/M.without],marker:{color:[c('sun'),c('pv-soft')]},
-        text:['Exported: '+fmt(G.exp_kwh)+' kWh','Saved: ₹'+fmt(Math.round(sv))],textposition:'inside',insidetextanchor:'start',textfont:lab(c('ink')),hovertemplate:'%{text}<extra></extra>'}],L);
+    // 4b. each bill, and what solar saved
+    L=base(340);L.barmode='stack';L.bargap=0.3;L.xaxis.type='category';L.yaxis.title={text:'₹ per month'};L.xaxis.tickangle=-45;
+    draw('c-money',[{type:'bar',x:ax,y:D.monthly.map(function(m){return m.bill}),name:'Billed',marker:{color:c('rain')},hovertemplate:'%{x}: billed ₹%{y:,.0f}<extra></extra>'},
+      {type:'bar',x:ax,y:D.monthly.map(function(m){return m.saved}),name:'Saved by solar',marker:{color:c('pv-soft')},hovertemplate:'%{x}: saved ₹%{y:,.0f}<extra></extra>'}],L);
     // 4c. each metered day's solar, split into kept and sent out, dullest to sunniest
-    var P=G.self_pts.slice().sort(function(a,b){return a.g-b.g}),px=P.map(function(p){return p.d});
+    var G=D.grid,P=G.self_pts.slice().sort(function(a,b){return a.g-b.g}),px=P.map(function(p){return p.d});
     L=base(300);L.barmode='stack';L.bargap=0.15;L.xaxis.type='category';L.xaxis.showticklabels=false;L.xaxis.title={text:'each day, from the dullest to the sunniest'};
     L.yaxis.title={text:'kWh'};L.margin.b=56;
     draw('c-self',[{type:'bar',x:px,y:P.map(function(p){return p.s}),name:'Used at home',marker:{color:c('pv')},hovertemplate:'%{x}: %{y:.1f} kWh used at home<extra></extra>'},
