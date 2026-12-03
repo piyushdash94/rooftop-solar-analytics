@@ -302,11 +302,14 @@ Self-sufficiency and bill offset are different numbers; prose must say which.
 
 ## Article and site direction
 
-The current article is the SIMPLE version for a general reader: plain words, ten charts
-(per-day monthly bars + forecast, sunlight scatter, peak sun hours by month, daily meter vs
-models, calendar of daily generation, two models held out, where the electricity goes, demand
-vs temperature, panel temperature, residuals under NASA vs ERA5), a month table, a short "what
-we got wrong" list. Technical depth
+The current article is the SIMPLE version for a general reader, rebuilt findings-first on
+2026-12-03: tiles, a "What we found" list (six findings, each linking to its section), Latest box,
+then eight charts (per-day monthly bars + forecast, sunlight scatter, peak sun hours, daily meter vs
+models with one merged model table, calendar of daily generation, where the electricity goes + net
+metering and slab value, demand vs temperature, performance ratio with the month table and the
+ERA5/May and winter-test notes), white roof, a short "what we got wrong" list, data table. Dropped
+as redundant: the held-out monthly error chart, the temperature chart, the NASA-vs-ERA5 chart and
+the standalone tilt paragraph (their data stays in data.json). Technical depth
 lives in the archive. Writing: plain, first-person plural, hunch → test → result. Short direct sentences; no
 em-dash asides or stock phrases. Every chart has a one-line caption saying what it shows.
 Every claim from outside this data links its source in the footer. No to-do lists or

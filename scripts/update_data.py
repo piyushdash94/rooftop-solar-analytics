@@ -268,6 +268,10 @@ def main() -> None:
              "top_months": sum(x["slab"] == tariff.slabs[-1][1] for x in val), "n": len(val),
              "latest": val[-1], "other_typ": r(np.median([x["other"] for x in val[1:-1]]), 0)}
 
+    paid = float(bills.billed_amount_inr.sum())
+    saved = float(f["saved_total"].replace(",", ""))
+    money = {"paid": r(paid, 0), "without": r(paid + saved, 0), "cut": r(saved / (paid + saved) * 100, 0)}
+
     hinge = B["daily_demand"]
     out = {
         "updated": date.today().isoformat(),
@@ -283,10 +287,10 @@ def main() -> None:
                      "meter_days": int(meter.import_kwh.notna().sum()),
                      "meter_from": meter.index.min().strftime("%-d %b"), "meter_to": meter.index.max().strftime("%-d %b"),
                      "gen_days": int(gen.generation_kwh.notna().sum()),
-                     "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.index.max().strftime("%-d %b"),
+                     "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.generation_kwh.last_valid_index().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "money": money, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "hinge": {"base": r(hinge["base"]), "slope": r(hinge["slope"]), "tb": r(hinge["tb"]),
                   "points": [{"t": p["t"], "y": p["y"], "e": p["e"]} for p in hinge["points"]]},
     }
