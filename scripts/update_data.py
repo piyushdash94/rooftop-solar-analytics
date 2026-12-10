@@ -126,7 +126,7 @@ def main() -> None:
 
     last_end = pd.Timestamp(B["monthly"][-1]["end"]) if "end" in B["monthly"][-1] else None
     cur = d[d.index > (last_end if last_end is not None else d.index.min())].dropna(subset=["generation_kwh"])
-    mtd, mtd_days = None, []
+    mtd, mtd_days, pic = None, [], None
     if len(cur):
         cur = cur[cur.index.to_period("M") == cur.index[0].to_period("M")]  # the first unbilled month only
         mo = cur.index[0].month
@@ -145,6 +145,15 @@ def main() -> None:
                         "scr": r((T["gen"] - T["exp"]) / T["gen"] * 100, 0),
                         "dem_day": r(T["demand"] / len(pic["days"])), "n_est": int(pic["days"].est.sum()),
                         "est_days": " and ".join(i.strftime("%-d") for i in pic["days"].index[pic["days"].est])})
+            gb = pic["gap_backtest"]
+            mtd.update({"gap_n": gb["n"], "gap_exp": gb[gb["exp_rule"]], "gap_imp": gb[gb["imp_rule"]],
+                        "gap_line": gb["line"], "gap_nb": gb["neighbours"], "gap2": gb["gap2_exp"],
+                        "exp_rule": {"line": "the fitted relation between generation and solar used at home",
+                                     "neighbours": "the neighbouring days' share of solar used at home",
+                                     "average": "the average of the fitted generation-to-home-use relation and "
+                                                "the neighbouring days' share of solar used at home"}[gb["exp_rule"]],
+                        "imp_rule": {"even": "split evenly", "equal_demand": "shared so both days use the same",
+                                     "demand_line": "shared along a line between the neighbouring days' use"}[gb["imp_rule"]]})
             mtd_days = [{"d": i.strftime("%-d %b"), "gen": r(x.gen, 2), "imp": r(x.imp, 2), "exp": r(x.exp, 2),
                          "self": r(x.self, 2), "demand": r(x.demand, 2), "est": bool(x.est),
                          "r_gen": r(x.r_gen, 2), "r_imp": r(x.r_imp, 2), "r_exp": r(x.r_exp, 2),
@@ -350,6 +359,45 @@ def main() -> None:
              "gen": r(bills.generation_kwh.sum(), 0), "imp": r(bills.import_kwh.sum(), 0),
              "exp": r(bills.export_kwh.sum(), 0), "net": r(bills.import_kwh.sum() - bills.export_kwh.sum(), 0)}
 
+    # ---- winter (15 Oct - 14 Mar) vs summer, from the meters: where the solar went, how the house's
+    # units were covered. Generation before 21 Oct is each bill's metered total shared by the model.
+    sd = d[["import_kwh", "export_kwh"]].copy()
+    sd["gen"] = d.generation_kwh.fillna(d.est)
+    if pic:
+        pd_ = pic["days"]
+        sd.loc[pd_.index, ["import_kwh", "export_kwh"]] = pd_[["imp", "exp"]].values
+    sd = sd.dropna()
+    md = sd.index.month * 100 + sd.index.day
+    def share(x):
+        g, e, i = x.gen.sum(), x.export_kwh.sum(), x.import_kwh.sum()
+        dem = i + g - e
+        return {"days": int(len(x)), "home": r((g - e) / g * 100, 0), "out": r(e / g * 100, 0),
+                "direct": r((g - e) / dem * 100, 0), "credit": r(e / dem * 100, 0),
+                "billed": r((i - e) / dem * 100, 0), "gen_day": r(g / len(x)), "dem_day": r(dem / len(x))}
+    win = (md >= 1015) | (md <= 314)
+    TS = B["typical_seasons"]
+    seasons = {"winter": share(sd[win]), "summer": share(sd[~win]), "all": share(sd), "to": day(sd.index[-1]),
+               "typical": TS}
+    for k in ("winter", "summer"):  # the donut slices must close to 100 after rounding
+        x = seasons[k]
+        x["out"] = 100 - x["home"]
+        x["billed"] = 100 - x["direct"] - x["credit"]
+    tw, ts_ = TS["winter"], TS["summer"]
+    seasons["ratio_w"], seasons["ratio_s"] = r(tw["dem_day"] / tw["gen_day"], 1), r(ts_["dem_day"] / ts_["gen_day"], 1)
+
+    # ---- the models refitted on the metered DAYS (exact solar meter, NASA weather) beside the bill fits
+    dfit = d.dropna(subset=["generation_kwh", "e_eff", "ALLSKY_SFC_SW_DWN"]).loc["2026-10-21":]
+    eta_day = float(dfit.generation_kwh.sum() / (dfit.e_eff.sum() * SITE.kwp))
+    la, lb = np.polyfit(dfit.ALLSKY_SFC_SW_DWN, dfit.generation_kwh, 1)
+    eta_bill = float(B["eta"])
+    yr_typ = sum(x["mean"] for x in fc)
+    daily_fit = {"n": int(len(dfit)), "from": day(dfit.index[0]), "to": day(dfit.index[-1]),
+                 "eta_day": r(eta_day, 3), "eta_bill": r(eta_bill, 3), "eta_gap": r((eta_day / eta_bill - 1) * 100),
+                 "line_a": r(la, 2), "line_b": r(lb, 2), "bill_a": r(fa, 2), "bill_b": r(fc0, 2),
+                 "year_bill": r(yr_typ, 0), "year_day": r(yr_typ * eta_day / eta_bill, 0)}
+    daily_fit["eta_gap_abs"] = abs(daily_fit["eta_gap"])
+    daily_fit.update({"n_bills": int(len(bills)), "bills_to": pd.Timestamp(bills.period_end.iloc[-1]).strftime("%B")})
+
     hinge = B["daily_demand"]
     out = {
         "updated": date.today().isoformat(),
@@ -368,7 +416,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.generation_kwh.last_valid_index().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "money": money, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "extra_kw": extra_kw, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "money": money, "seasons": seasons, "daily_fit": daily_fit, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "extra_kw": extra_kw, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "feels": {**{k: (r(v, 2) if not isinstance(v, list) else [{kk: r(vv, 2) for kk, vv in x.items()} for x in v])
                      for k, v in (hinge.get("feels") or {}).items()},
                   **({"pct": r(hinge["feels"]["r2"] * 100, 0), "air_pct": r(hinge["feels"]["r2_air"] * 100, 0)}

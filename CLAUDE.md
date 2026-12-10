@@ -37,7 +37,7 @@ site/archive/index.html        the long technical article, frozen 18 Nov 2026 (d
 site/cities/index.html         twelve-cities page, frozen (do not edit)
 article/archive/               archived article as blog.md, PDF, figures, references.json
 app/streamlit_app.py           interactive explorer
-tests/                         45 tests; test_site.py keeps page and data.json in step
+tests/                         46 tests; test_site.py keeps page and data.json in step
 ```
 
 Prose numbers that will change belong in data.json with a data-k binding; add the field in
@@ -123,12 +123,30 @@ Portal meter tables photographed 10 Dec: generation 1–9 Dec exact (103.94 kWh,
 step (26.851) is left blank in daily_generation.csv. December import/export (portal xlsx, 10 Dec)
 is in `daily_meter.csv` except 3–4 Dec (skipped by the portal, like 12–13 Oct; keep that file
 exact). `story.month_picture(start)` builds the month's day-by-day account with start-of-day
-readings: export on skipped days = gen − self-use (self = 1.22 + 0.367·gen, fitted on the 25 exact
-days 13 Nov–9 Dec, sd 0.88); the gap's exact import total shared so demand is equal on each day
-(3 Dec 12.70, 4 Dec 14.15). Export readings are chained from the Nov closing, so after a skipped
-day they carry its estimate. 1–9 Dec: export 55.7 (2 days est), demand 152.1 (16.9/day),
-self-sufficiency 32%, bill offset 68%, net 48.1 units. Page: one paragraph + a <details> table
-(`mtd_days`); estimates in italics.
+readings. Fill rules are CHOSEN BY `_gap_backtest` (two-day gaps cut from the 25 exact days 13 Nov–
+9 Dec, n 19): export self-use = average of the fitted line (1.22 + 0.367·gen) and the neighbouring
+days' self-use share (owner's idea: use 2 and 5 Dec) — MAE 0.72 vs line 0.80, neighbours 0.96;
+import: even split won (0.78 vs equal demand 0.84, demand line 0.89). 3 Dec exp 6.10, 4 Dec 3.94,
+imports 13.43 each. The export register is never shown on the portal: readings after a skipped
+day carry ~±1.2 kWh (2-day sum error) until a real export reading exists; daily values 5–9 Dec are
+exact. 1–9 Dec: export 55.1, demand 152.6, self-sufficiency 32%, bill offset 68%, net 48.7.
+Page: one paragraph + a <details> table (`mtd_days`); estimates in italics.
+
+## Seasons and money (added 2026-12-10, owner's question)
+
+Winter = 15 Oct–14 Mar (`story._in_winter`). `story._typical_seasons` (data.json
+`seasons.typical`): generation from the 2016–2025 run (live η), demand from the 2026 hinge applied
+day by day to the same years' 24-h temperature; money monthly via Tariff.cost (energy + duty, no
+fixed charges). Typical winter 12.2 kWh/day made vs 19.0 used (64%); summer 12.6 vs 27.4 (46%).
+Summer saves more ₹/month (~2,400 vs ~2,164, Apr–May sun, top slab) but winter cuts more of the
+bill (71% vs 49%). Year ≈ ₹28,257 off ₹49,852. So the owner's "winter generation ≈ use" is not
+right: about two-thirds. Measured shares (`seasons.winter/summer`, 302 days, gen before 21 Oct is
+the bill-shared estimate): winter 49% used at home, 31% direct / 32% credit / 37% billed; summer
+59% at home, 25 / 17 / 58. Page: two SVG pie panels in the grid account (the Plotly cartesian
+bundle has no pie), a "Winter and summer" band with c-season and c-smoney. Thirteen charts.
+`daily_fit`: η fitted on the 46 metered days (21 Oct–5 Dec) is 3% below the bill η (0.900 vs 0.929);
+the year would be 4,398 instead of 4,536. Not adopted: one season, and the frozen test needs a
+fixed model. The daily line (2.94·GHI − 0.72) spans only winter sunlight; never use it for a year.
 `test_december_days_equal_the_steps_between_cumulative_readings` checks every step. NASA sunlight
 to 5 Dec (+12% vs the same days 2016–2025); physics (η frozen) 4% above actual on those 5 days,
 the same sign and size as November. ERA5 (to 9 Dec, cross-check) misses the 4 Dec haze and puts
@@ -335,7 +353,7 @@ sunlight (c-sun + c-psh), predictions (c-daily, model table), best days (c-cal),
 (c-flow with a billed line + c-self: one stacked bar per metered day, dullest to sunniest, used vs
 exported), bills (c-heat: use binned by 1 °C with the feels-like estimate dotted; c-heat2: import
 and export binned the same way; `by_temp`, `temp_note`), panel health (c-pr + month table, May/ERA5 and winter-test notes), white
-roof + what we got wrong, data table. Eleven charts. Keep the top light on text. Technical depth
+roof + what we got wrong, data table. Thirteen charts (c-season, c-smoney added 10 Dec) plus SVG pies. Keep the top light on text. Technical depth
 lives in the archive. Writing: plain, first-person plural, hunch → test → result. Short direct sentences; no
 em-dash asides or stock phrases. Every chart has a one-line caption saying what it shows.
 Every claim from outside this data links its source in the footer. No to-do lists or

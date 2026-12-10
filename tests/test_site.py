@@ -49,7 +49,8 @@ def test_daily_generation_is_used(data):
 
 
 def test_charts_and_theme():
-    assert HTML.count('class="plot') == 11
+    assert HTML.count('class="plot') == 13
+    assert HTML.count('class="pies"') == 2   # winter/summer pies, drawn as SVG
     assert "https://cdnjs.cloudflare.com/ajax/libs/plotly.js/4.1.1/plotly-cartesian.min.js" in HTML
     assert "prefers-color-scheme: dark" not in HTML
     assert '<meta name="color-scheme" content="light">' in HTML
@@ -87,3 +88,14 @@ def test_new_charts_have_their_data(data):
     assert D["heat"]["months"][0]["m"] == "Feb"
     assert all(m["tday"] > m["t24"] for m in D["heat"]["months"])
     assert len(D["xcheck"]["months"]) == len(D["monthly"])
+
+
+def test_season_pies_close_and_typical_year_adds_up(data):
+    S = data["seasons"]
+    for k in ("winter", "summer"):
+        assert S[k]["home"] + S[k]["out"] == 100
+        assert S[k]["direct"] + S[k]["credit"] + S[k]["billed"] == 100
+    T = S["typical"]
+    assert len(T["months"]) == 12 and T["winter"]["days"] + T["summer"]["days"] == 365
+    assert all(abs(m["paid"] + m["saved"] - m["without"]) <= 1 for m in T["months"])
+    assert T["winter"]["cover"] > T["summer"]["cover"]

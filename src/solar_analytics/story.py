@@ -439,18 +439,51 @@ def _experiment(w26: pd.DataFrame, hist: pd.DataFrame, monthly: list[dict], roll
             "pred": pred, "outcome": outcome, "sd": float(np.std(y, ddof=1))}
 
 
-@lru_cache(maxsize=1)
+def _gap_backtest(ex: pd.DataFrame) -> dict:
+    """Cut every two-day gap out of the exact days, fill it with each rule, score against the truth.
+
+    Export rules: the fitted self-use line (refitted without the gap), the neighbours' self-use
+    share, and their average. Import rules (the gap's total is known): even split, equal demand,
+    demand on a line between the neighbours. Mean absolute error per day, kWh."""
+    d = ex.dropna(subset=["generation_kwh", "export_kwh", "imp"]).copy()
+    d["self"] = d.generation_kwh - d.export_kwh
+    d["dem"] = d.imp + d.self
+    err = {k: [] for k in ("line", "neighbours", "average", "even", "equal_demand", "demand_line")}
+    gap2 = []
+    idx = d.index
+    for i in range(1, len(idx) - 2):
+        tb, t0, t1, ta = idx[i - 1], idx[i], idx[i + 1], idx[i + 2]
+        if (ta - tb).days != 3:
+            continue
+        p, rest = d.loc[[t0, t1]], d.drop([t0, t1])
+        b, a = np.polyfit(rest.generation_kwh, rest.self, 1)
+        fit = a + b * p.generation_kwh
+        nb = (d.self[tb] / d.generation_kwh[tb] + d.self[ta] / d.generation_kwh[ta]) / 2 * p.generation_kwh
+        for k, sv in (("line", fit), ("neighbours", nb), ("average", (fit + nb) / 2)):
+            e = (p.generation_kwh - sv) - p.export_kwh
+            err[k] += list(e.abs())
+            if k == "average":
+                gap2.append(abs(e.sum()))
+        sv, tot = (fit + nb) / 2, p.imp.sum()
+        w = np.array([2 * d.dem[tb] + d.dem[ta], d.dem[tb] + 2 * d.dem[ta]])
+        for k, v in (("even", np.full(2, tot / 2)), ("equal_demand", (tot + sv.sum()) / 2 - sv.values),
+                     ("demand_line", (tot + sv.sum()) * w / w.sum() - sv.values)):
+            err[k] += list(np.abs(v - p.imp.values))
+    return {"n": len(gap2), **{k: _r(np.mean(v), 2) for k, v in err.items()}, "gap2_exp": _r(np.mean(gap2), 2)}
+
+
 def month_picture(start: str) -> dict:
     """Day-by-day account of an unbilled month, with meter readings, from `start` (first day).
 
     Exact where the portal gave it: generation (solar meter table), import and export (net
     meter). Where the portal skipped days, the cumulative readings still fix the TOTAL over the
     gap, and the days inside it are estimates, flagged `est`:
-    - export = generation - self-use, with self-use = a + b*generation fitted on every day that has
-      exact generation and export (the 0.37 kWh-per-kWh relation found in November);
-    - import: the gap's exact total, shared so that each day's demand is equal (demand moves with
-      temperature, which barely changes from one day to the next; the even split would instead
-      assume a sunny and a dull day draw the same from the grid).
+    - export = generation - self-use, by whichever rule scores best in `gap_backtest` (two-day gaps
+      cut out of the exact days): self-use = a + b*generation fitted on the exact days (the 0.37
+      kWh-per-kWh relation found in November), the neighbouring exact days' self-use share times
+      the day's generation, or the average of the two;
+    - import: the gap's exact total, split by whichever scores best: evenly, at equal demand, or
+      with demand on a line between the neighbouring exact days.
     Start-of-day readings: generation and import from the portal table where shown, otherwise
     chained; export chained from the month's opening reading (not an independent reading).
     """
@@ -472,7 +505,18 @@ def month_picture(start: str) -> dict:
     t["imp"] = dm.import_kwh.reindex(days)
     t["exp"] = dm.export_kwh.reindex(days)
     t["est"] = t.exp.isna()
-    t["exp"] = t.exp.fillna(t.gen - (a + b * t.gen))
+    bt = _gap_backtest(ex.join(dm.import_kwh.rename("imp")))
+    exp_rule = min(("line", "neighbours", "average"), key=bt.get)     # the rule that scored best
+    imp_rule = min(("even", "equal_demand", "demand_line"), key=bt.get)
+    known = t[~t.est].dropna(subset=["gen", "imp"])
+    share = (known.gen - known.exp) / known.gen
+    dem_k = known.imp + known.gen - known.exp
+    for day in t.index[t.est]:
+        before, after = known.index[known.index < day], known.index[known.index > day]
+        nb = [x for x in (before[-1:].tolist() + after[:1].tolist())]
+        s_nb, s_fit = share[nb].mean() * t.gen[day], a + b * t.gen[day]
+        s_use = {"line": s_fit, "neighbours": s_nb, "average": (s_fit + s_nb) / 2}[exp_rule]
+        t.loc[day, "exp"] = t.gen[day] - s_use
     t["self"] = t.gen - t.exp
     ci = cum[cum.parameter == "import"].set_index("start_of_day").reading_kwh.sort_index()
     gaps = t.index[t.imp.isna()]
@@ -484,8 +528,14 @@ def month_picture(start: str) -> dict:
         miss = span.index.intersection(gaps)
         if len(miss):
             left = ci[hi[0]] - ci[lo] - span.imp.sum()        # the gap's exact total
-            dem = (left + span.loc[miss, "self"].sum()) / len(miss)
-            t.loc[miss, "imp"] = dem - span.loc[miss, "self"]
+            pb, pa = known.index[known.index < miss[0]][-1], known.index[known.index > miss[-1]][0]
+            sv = span.loc[miss, "self"].values
+            if imp_rule == "even":
+                t.loc[miss, "imp"] = left / len(miss)
+            else:
+                w = (np.ones(len(miss)) if imp_rule == "equal_demand" else np.array(
+                    [dem_k[pb] + (dem_k[pa] - dem_k[pb]) * (x - pb).days / (pa - pb).days for x in miss]))
+                t.loc[miss, "imp"] = (left + sv.sum()) * w / w.sum() - sv
     t["demand"] = t.imp + t.self
     t["net"] = t.imp - t.exp
     shown = cum.set_index(["start_of_day", "parameter"]).reading_kwh
@@ -496,7 +546,7 @@ def month_picture(start: str) -> dict:
         t["r_" + col] = open_[p] + t[col].cumsum().shift(fill_value=0)
     t["r_imp_shown"] = [(d, "import") in shown.index for d in t.index]
     tot = t[["gen", "imp", "exp", "self", "demand", "net"]].sum()
-    return {
+    return {"gap_backtest": {**bt, "exp_rule": exp_rule, "imp_rule": imp_rule},
         "days": t, "fit": {"a": float(a), "b": float(b), "n": len(ex), "sd": float(resid.std(ddof=2))},
         "close": {"generation": open_["generation"] + tot.gen, "import": open_["import"] + tot.imp,
                   "export": open_["export"] + tot.exp},
@@ -504,6 +554,50 @@ def month_picture(start: str) -> dict:
     }
 
 
+def _in_winter(idx: pd.DatetimeIndex) -> np.ndarray:
+    """Winter = 15 October to 14 March, the cool, dry half of the year in Bhubaneswar."""
+    md = idx.month * 100 + idx.day
+    return (md >= 1015) | (md <= 314)
+
+
+def _typical_seasons(hist: pd.DataFrame, dd: dict) -> dict:
+    """A typical year for THIS household: generation from ten weather-years (live eta), demand from
+    the hinge fitted on 2026 daily data, applied day by day to the same years' 24-h temperatures.
+
+    Bills are monthly, so money is worked month by month with the slab tariff (energy charge and
+    duty only; fixed charges are the same with or without solar). Net metering: units billed =
+    demand - generation. Estimates, labelled as such wherever they are shown.
+    """
+    h = hist[["gen", "T2M"]].copy()
+    h["dem"] = dd["base"] + dd["slope"] * np.maximum(0, h.T2M - dd["tb"])
+    h["doy"] = h.index.strftime("%m-%d")
+    day = h[h.doy != "02-29"].groupby("doy")[["gen", "dem"]].mean()
+    day.index = pd.to_datetime("2027-" + day.index)               # one typical (non-leap) year
+    win = _in_winter(day.index)
+    tar = Tariff()
+    months = []
+    for mo, g in day.groupby(day.index.month):
+        gen, dem = g.gen.sum(), g.dem.sum()
+        net = max(0.0, dem - gen)
+        months.append({"m": calendar.month_abbr[mo], "gen_day": _r(g.gen.mean(), 1), "dem_day": _r(g.dem.mean(), 1),
+                       "cover": _r(gen / dem * 100, 0), "without": _r(tar.cost(dem), 0),
+                       "paid": _r(tar.cost(net), 0), "saved": _r(tar.cost(dem) - tar.cost(net), 0),
+                       "cut": _r((1 - tar.cost(net) / tar.cost(dem)) * 100, 0)})
+    def part(mask):
+        g = day[mask]
+        return {"days": int(mask.sum()), "gen_day": _r(g.gen.mean(), 1), "dem_day": _r(g.dem.mean(), 1),
+                "cover": _r(g.gen.sum() / g.dem.sum() * 100, 0)}
+    wm = [m for m in months if m["m"] in ("Nov", "Dec", "Jan", "Feb")]
+    sm = [m for m in months if m["m"] in ("Apr", "May", "Jun", "Jul", "Aug", "Sep")]
+    avg = lambda L, k: _r(sum(x[k] for x in L) / len(L), 0)   # noqa: E731
+    return {"months": months, "winter": part(win), "summer": part(~win),
+            "money": {"w_saved": avg(wm, "saved"), "s_saved": avg(sm, "saved"),
+                      "w_cut": avg(wm, "cut"), "s_cut": avg(sm, "cut"),
+                      "year_saved": _r(sum(m["saved"] for m in months), 0),
+                      "year_without": _r(sum(m["without"] for m in months), 0)}}
+
+
+@lru_cache(maxsize=1)
 def compute() -> dict:
     tariff = Tariff()
     bills = load_bills()
@@ -958,7 +1052,7 @@ def compute() -> dict:
         "daytime_air": TA, "daily_split": SC, "weather_xcheck": WX, "holdout": HO,
         "fit": {"a": a, "c": c, "r2": r2, "sd": sd, "a7": a7, "c7": c7, "sep_pred": sep_pred,
                 "loo": [_r(v, 1) for v in loo_sun]},
-        "forecast": fc, "backtest": [{"year": int(k), "kwh": _r(v, 0)} for k, v in annual.items()],
+        "forecast": fc, "typical_seasons": _typical_seasons(hist, DD), "backtest": [{"year": int(k), "kwh": _r(v, 0)} for k, v in annual.items()],
         "weather_years": {int(yr): [_r(yr_mo.loc[yr, mo] * calendar.monthrange(2027, mo)[1], 1) for mo in range(1, 13)]
                           for yr in yr_mo.index},
         "normal": normal, "seasons": seasons,

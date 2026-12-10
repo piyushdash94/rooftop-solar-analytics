@@ -64,6 +64,13 @@ a{color:var(--pv)} a:focus-visible{outline:2px solid var(--sun);outline-offset:2
 .note{color:var(--muted);font-size:.92rem}
 td.est{font-style:italic;color:var(--muted)}
 details.dec summary{cursor:pointer;font-weight:600;margin:.6rem 0}
+.pies{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin:.3rem 0}
+.pie{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.pie svg{width:96px;height:96px;display:block}
+.pie h4{margin:0 0 .2rem;font-size:.9rem;font-weight:600}
+.pie ul{list-style:none;margin:0;padding:0;font-size:.86rem;line-height:1.35}
+.pie li{margin:.1rem 0;color:var(--muted)} .pie li b{color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:520px){.pies{grid-template-columns:minmax(0,1fr)}}
 .table-wrap{overflow-x:auto;margin:.4rem 0}
 table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:.32rem .45rem;border-bottom:1px solid var(--rule);white-space:nowrap}
@@ -149,10 +156,10 @@ footer p{max-width:none}
     <div class="fig"><b>₹<span data-k="latest.bill">1,061</span></b><span>paid; about ₹<span data-k="latest_check.without">3,072</span> without solar</span></div>
   </div>
   <p>A cyclone in the Bay of Bengal cut output to 4.7, 1.95 and 1.25 kWh on 18, 19 and 20 November, and only <span data-k="latest_check.darker_years">1</span> of the ten Novembers from 2016 to 2025 had less sun. Against the weather it actually had, November came in <span data-k="latest_check.exp_short">3</span>% <span data-k="latest_check.exp_dir">below</span> expectation. <b><span data-k="mtd.label">December</span> so far</b> (to <span data-k="mtd.to">9 December</span>): <span class="num" data-k="mtd.per_day">11.5</span> kWh a day against <span class="num" data-k="mtd.fc_per_day">10.7</span> forecast for a typical December. The sky explains the gap: to <span data-k="mtd.wx_to">5 December</span>, the latest day with satellite data, sunlight was <span data-k="mtd.sun_vs">12</span>% above the same days of 2016 to 2025. Against that weather, output came in <span data-k="mtd.exp_short">4</span>% <span data-k="mtd.exp_dir">below</span> what the model expected, close to November's 3%.</p>
-  <p>So far this month the house used <span class="num" data-k="mtd.demand">152</span> kWh, <span data-k="mtd.dem_day">16.9</span> a day. Solar covered <span data-k="mtd.ss">32</span>% of it directly, and with export credit the panels offset <span data-k="mtd.offset">68</span>% of the bill's units; <span data-k="mtd.net">48</span> net units are on the meter. The portal skipped <span data-k="mtd.est_days">3 and 4</span> December on the net meter, so those two days are estimates (in italics below); their two-day import total is exact.</p>
+  <p>So far this month the house used <span class="num" data-k="mtd.demand">153</span> kWh, <span data-k="mtd.dem_day">17</span> a day. Solar covered <span data-k="mtd.ss">32</span>% of it directly, and with export credit the panels offset <span data-k="mtd.offset">68</span>% of the bill's units; <span data-k="mtd.net">49</span> net units are on the meter. The portal skipped <span data-k="mtd.est_days">3 and 4</span> December on the net meter, so those two days are estimates (in italics below); their two-day import total is exact.</p>
   <details class="dec"><summary>December day by day, with meter readings</summary>
     <div class="table-wrap"><table id="t-dec"><thead><tr><th>Day</th><th>Made</th><th>Bought</th><th>Sent back</th><th>Used from solar</th><th>House used</th><th>Solar meter</th><th>Import meter</th><th>Export meter</th></tr></thead><tbody></tbody></table></div>
-    <p class="note">kWh. Meter readings are at the start of each day. Generation and import readings come from the portal's meter table; the export reading is carried forward from the November closing reading, so after a skipped day it carries that day's estimate. Italic values are estimates: export from the November–December relation between generation and solar used at home, import by sharing the exact two-day total so both days use the same amount.</p>
+    <p class="note">kWh. Meter readings are at the start of each day. Generation and import readings come from the portal's meter table; the export reading is carried forward from the November closing reading, so after a skipped day it carries that day's estimate. Italic values are estimates. Export uses <span data-k="mtd.exp_rule">the average of the fitted generation-to-home-use relation and the neighbouring days' share of solar used at home</span>; the exact two-day import total is <span data-k="mtd.imp_rule">split evenly</span>. Those rules won a test on <span data-k="mtd.gap_n">19</span> two-day gaps cut from exact days: export missed by <span data-k="mtd.gap_exp">0.72</span> kWh a day (the fitted relation alone <span data-k="mtd.gap_line">0.8</span>, the neighbours alone <span data-k="mtd.gap_nb">0.96</span>). The export meter is never shown by the portal, so its readings after a skipped day carry about ±<span data-k="mtd.gap2">1.2</span> kWh of uncertainty.</p>
   </details>
 </div>
 </section>
@@ -202,6 +209,7 @@ footer p{max-width:none}
     <div>
       <p style="margin-top:0">The physics model's error is steady on clear and cloudy days alike, so it follows the weather correctly. The regression's straight line never reaches zero, so it guesses high on dark days and low on bright ones. A forecast from typical weather alone missed by <span data-k="holdout.typical.mae">2.6</span> kWh a day: knowing the actual weather is what makes the difference.</p>
       <p>The models disagree most about winter: <span data-k="compare.gap_winter">107</span> of the <span data-k="compare.gap_year">119</span> kWh a year between them fall in November to February, because only the physics model knows the tilted panels catch more of the low winter sun.</p>
+      <p>For the forecasts, both models are fitted on all <span data-k="daily_fit.n_bills">10</span> bills, now through <span data-k="daily_fit.bills_to">November</span>. Fitted instead on the <span data-k="daily_fit.n">46</span> metered days from <span data-k="daily_fit.from">21 Oct</span> to <span data-k="daily_fit.to">5 Dec</span>, the physics model's efficiency comes out <span data-k="daily_fit.eta_gap_abs">3</span>% lower, and a typical year would be <span class="num" data-k="daily_fit.year_day">4,398</span> kWh instead of <span class="num" data-k="daily_fit.year_bill">4,536</span>. We keep the bill fit for the year: those days are one season, and the frozen winter test needs a model that does not move.</p>
     </div>
   </div>
 </div>
@@ -223,11 +231,23 @@ footer p{max-width:none}
   <h2>The grid account</h2>
   <p>One two-way meter counts what the house buys and what it sends back. The bill charges only for the difference.</p>
   <div class="stats">
-    <div class="fig"><b class="pv"><span data-k="grid.used_pct">56</span>%</b><span>of all solar used at home; <span data-k="grid.exp_pct">44</span>% sent out</span></div>
     <div class="fig"><b class="sun"><span data-k="grid.sunny_exp">54</span>%</b><span>sent out on sunny days, <span data-k="grid.dull_exp">18</span>% on dull ones</span></div>
     <div class="fig"><b class="rain"><span data-k="grid.imp_max.kwh">48.5</span> kWh</b><span>bought on <span data-k="grid.imp_max.d">3 Jun</span>, the most in a day</span></div>
     <div class="fig"><b><span data-k="grid.netx_n">3</span> of <span data-k="grid.days">300</span></b><span>days sent out more than they bought</span></div>
   </div>
+  <div class="pair">
+    <div class="panel">
+      <h3>Where the solar went</h3>
+      <div class="pies" id="p-solar"></div>
+      <p class="cap">Share of each season's generation used in the house or sent to the grid, from <span data-k="seasons.all.days">302</span> days of meter data to <span data-k="seasons.to">9 Dec</span>. Winter is 15 October to 14 March.</p>
+    </div>
+    <div class="panel">
+      <h3>How the house's units were covered</h3>
+      <div class="pies" id="p-house"></div>
+      <p class="cap">Share of everything the house used: taken straight from the panels, cancelled by units sent out earlier, or billed.</p>
+    </div>
+  </div>
+  <p>In winter the house sends out half of what the panels make, and the credit for it cancels almost a third of the units it uses. In summer the air conditioners take more of the solar directly, but the panels cover only <span data-k="seasons.summer.direct">25</span>% + <span data-k="seasons.summer.credit">17</span>% of the house's units, against <span data-k="seasons.winter.direct">31</span>% + <span data-k="seasons.winter.credit">32</span>% in winter.</p>
   <div class="pair">
     <div class="panel">
       <h3>Bought, sent back and billed, by month</h3>
@@ -262,7 +282,27 @@ footer p{max-width:none}
 </div>
 </section>
 
-<section class="band" id="bills">
+<section class="band" id="seasons">
+<div class="wrap">
+  <h2>Winter and summer</h2>
+  <p>A typical winter day, from 15 October to 14 March, makes <span class="num" data-k="seasons.typical.winter.gen_day">12.2</span> kWh while the house uses <span class="num" data-k="seasons.typical.winter.dem_day">19</span>, so the panels make about <span data-k="seasons.typical.winter.cover">64</span>% of what the house uses. A summer day makes only a little more, <span class="num" data-k="seasons.typical.summer.gen_day">12.6</span> kWh, because monsoon cloud cancels the longer days, while cooling lifts use to <span class="num" data-k="seasons.typical.summer.dem_day">27.4</span>. Then the panels make <span data-k="seasons.typical.summer.cover">46</span>%.</p>
+  <p>In rupees the seasons trade places. A summer month saves about ₹<span data-k="seasons.typical.money.s_saved">2,400</span>, more than a winter month's ₹<span data-k="seasons.typical.money.w_saved">2,164</span>, because April and May are the sunniest months and every unit comes off the top slab. But winter cuts a bigger share of the bill: <span data-k="seasons.typical.money.w_cut">71</span>% against <span data-k="seasons.typical.money.s_cut">49</span>%. Over a typical year solar takes about ₹<span class="num" data-k="seasons.typical.money.year_saved">28,257</span> off ₹<span class="num" data-k="seasons.typical.money.year_without">49,852</span> of energy charges.</p>
+  <div class="pair">
+    <div class="panel">
+      <h3>Made and used per day, a typical year</h3>
+      <div class="plot" id="c-season"></div>
+      <p class="cap">Bars: typical kWh per day, generation from ten weather-years (2016 to 2025) and household use from this house's temperature model. Diamonds: 2026 as metered. Shading: winter.</p>
+    </div>
+    <div class="panel">
+      <h3>The monthly bill with and without solar, a typical year</h3>
+      <div class="plot" id="c-smoney"></div>
+      <p class="cap">Energy charge plus 4% duty on the slab tariff, an estimate for a typical year at this house's use. Fixed charges are the same either way and left out. Label: the share of the bill solar removes.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band alt" id="bills">
 <div class="wrap">
   <h2>Why the bills went up anyway</h2>
   <p>Daily use went from about 19 kWh in February to 35 in June while the panels worked normally. The reason is heat. Group the days by how warm they were and the pattern is plain: the house uses a steady amount until about <span data-k="hinge.tb">25.2</span> °C, then about <span data-k="hinge.slope">2.2</span> kWh more for every extra degree. That is the air conditioning.</p>
@@ -287,7 +327,7 @@ footer p{max-width:none}
 </div>
 </section>
 
-<section class="band alt" id="health">
+<section class="band" id="health">
 <div class="wrap">
   <h2>Panel health</h2>
   <p>The performance ratio, the standard measure in solar research (IEC 61724), divides what the panels made by what their rated 3 kW would give in the sunlight that reached them. A dark month and a bright month score alike if nothing is wrong. With the heat loss taken out too, a healthy array should hold nearly flat.</p>
@@ -322,7 +362,7 @@ footer p{max-width:none}
 </div>
 </section>
 
-<section class="band">
+<section class="band alt">
 <div class="wrap">
   <div class="pair" style="margin-top:0">
     <div id="more">
@@ -456,6 +496,32 @@ footer p{max-width:none}
     L=base(340);L.barmode='stack';L.bargap=0.3;L.xaxis.type='category';L.yaxis.title={text:'₹ per month'};L.xaxis.tickangle=-45;
     draw('c-money',[{type:'bar',x:ax,y:D.monthly.map(function(m){return m.bill}),name:'Billed',marker:{color:c('rain')},hovertemplate:'%{x}: billed ₹%{y:,.0f}<extra></extra>'},
       {type:'bar',x:ax,y:D.monthly.map(function(m){return m.saved}),name:'Saved by solar',marker:{color:c('pv-soft')},hovertemplate:'%{x}: saved ₹%{y:,.0f}<extra></extra>'}],L);
+    // 4d. winter and summer pies (SVG: the Plotly bundle here is cartesian only)
+    function pie(title,parts){var C=2*Math.PI*38,off=0,big=parts.reduce(function(m,p){return p.v>m.v?p:m});
+      var arcs=parts.map(function(p){var len=C*p.v/100,el='<circle cx="48" cy="48" r="38" fill="none" stroke="'+c(p.col)+'" stroke-width="18" stroke-dasharray="'+len.toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 48 48)"/>';off+=len;return el}).join('');
+      return '<div class="pie"><svg viewBox="0 0 96 96" role="img" aria-label="'+title+': '+parts.map(function(p){return p.lab+' '+p.v+'%'}).join(', ')+'">'+arcs+
+        '<text x="48" y="54" text-anchor="middle" font-size="19" font-weight="700" fill="'+c('ink')+'">'+big.v+'%</text></svg>'+
+        '<div><h4>'+title+'</h4><ul>'+parts.map(function(p){return '<li><span class="legend-inline" style="background:'+c(p.col)+'"></span><b>'+p.v+'%</b> '+p.lab+'</li>'}).join('')+'</ul></div></div>'}
+    var SE=D.seasons;
+    if(SE){var nm={winter:'Winter',summer:'Summer'};
+      var ps=document.getElementById('p-solar'),ph=document.getElementById('p-house');
+      if(ps)ps.innerHTML=['winter','summer'].map(function(k){var x=SE[k];return pie(nm[k],[{v:x.home,lab:'used at home',col:'pv'},{v:x.out,lab:'sent to the grid',col:'sun'}])}).join('');
+      if(ph)ph.innerHTML=['winter','summer'].map(function(k){var x=SE[k];return pie(nm[k],[{v:x.direct,lab:'straight from solar',col:'pv'},{v:x.credit,lab:'cancelled by export',col:'sun'},{v:x.billed,lab:'billed',col:'rain'}])}).join('');
+      // 4e. a typical year, made vs used per day, with 2026 as metered
+      var TM=SE.typical.months,tx=TM.map(function(m){return m.m});
+      var act={};D.monthly.forEach(function(m){act[m.label.slice(0,3)]={g:m.gen/m.days,u:m.demand/m.days}});
+      if(D.mtd&&D.mtd.dem_day)act[D.mtd.label.slice(0,3)]={g:D.mtd.per_day,u:D.mtd.dem_day};
+      var shade=[[-0.5,2],[9,11.5]].map(function(r){return {type:'rect',xref:'x',yref:'paper',x0:r[0],x1:r[1],y0:0,y1:1,fillcolor:c('soft'),line:{width:0},layer:'below'}});
+      L=base(320);L.barmode='group';L.bargap=0.25;L.xaxis.type='category';L.yaxis.title={text:'kWh per day'};L.shapes=shade;
+      draw('c-season',[{type:'bar',x:tx,y:TM.map(function(m){return m.dem_day}),name:'House uses',marker:{color:c('rain')},hovertemplate:'%{x}: uses %{y:.1f} kWh/day (typical)<extra></extra>'},
+        {type:'bar',x:tx,y:TM.map(function(m){return m.gen_day}),name:'Panels make',marker:{color:c('pv')},customdata:TM.map(function(m){return m.cover}),hovertemplate:'%{x}: makes %{y:.1f} kWh/day, %{customdata}% of use (typical)<extra></extra>'},
+        {type:'scatter',mode:'markers',x:tx.filter(function(m){return act[m]}),y:tx.filter(function(m){return act[m]}).map(function(m){return act[m].u}),name:'2026 use',marker:{symbol:'diamond',size:8,color:c('bg'),line:{color:c('rain'),width:2}},hovertemplate:'%{x} 2026: used %{y:.1f} kWh/day<extra></extra>'},
+        {type:'scatter',mode:'markers',x:tx.filter(function(m){return act[m]}),y:tx.filter(function(m){return act[m]}).map(function(m){return act[m].g}),name:'2026 made',marker:{symbol:'diamond',size:8,color:c('bg'),line:{color:c('pv'),width:2}},hovertemplate:'%{x} 2026: made %{y:.1f} kWh/day<extra></extra>'}],L);
+      // 4f. a typical year's bill, paid + saved = what it would cost without solar
+      L=base(320);L.barmode='stack';L.bargap=0.3;L.xaxis.type='category';L.yaxis.title={text:'₹ per month'};L.shapes=shade;
+      draw('c-smoney',[{type:'bar',x:tx,y:TM.map(function(m){return m.paid}),name:'Paid',marker:{color:c('rain')},hovertemplate:'%{x}: pay ₹%{y:,.0f} (typical)<extra></extra>'},
+        {type:'bar',x:tx,y:TM.map(function(m){return m.saved}),name:'Saved by solar',marker:{color:c('pv-soft')},text:TM.map(function(m){return m.cut+'%'}),textposition:'outside',cliponaxis:false,textfont:{color:c('pv'),size:11},hovertemplate:'%{x}: solar saves ₹%{y:,.0f}<extra></extra>'}],L);
+    }
     // 4c. each metered day's solar, split into kept and sent out, dullest to sunniest
     var G=D.grid,P=G.self_pts.slice().sort(function(a,b){return a.g-b.g}),px=P.map(function(p){return p.d});
     L=base(300);L.barmode='stack';L.bargap=0.15;L.xaxis.type='category';L.xaxis.showticklabels=false;L.xaxis.title={text:'each day, from the dullest to the sunniest'};
