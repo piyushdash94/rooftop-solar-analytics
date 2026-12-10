@@ -61,6 +61,11 @@ household self-use rising with generation (0.37 kWh per kWh), not satellite erro
 demand matched the modelled split (r 0.95). 18–19 Nov low output = cyclone (IMD watch 15 Nov).
 Tilt test (5–30°): Nov daily fits best at 10–12°; ≥20° over-forecasts winter 4–7%; typical-year
 forecast changes ≤1.5% for 12→20°. Owner thinks tilt may be >12°: unmeasured; keep 12°.
+Orientation scan (2026-12-10, owner: "faces true south, ~20°"): tilt 5–30° × azimuth 150–210°, η
+refitted on 10 bills, scored on bill LOO and 1 Nov–5 Dec exact days. Daily bias (bill η): 12° +3.2%,
+15° +4.9%, 20° +8.0%, 5° +0.2%; daily MAE 0.98 at 12°, 1.26 at 20°. Azimuth ±20° moves daily totals
+≤0.3 pt at 12° (and ±1.7 pt at 20°): daily totals cannot identify azimuth (needs hourly data).
+Bill LOO jumps 2.8–4.2% with no clean minimum (10 points). Data argue against ≥18°; keep 12°/180°.
 Calibrated 2026-11-21 against the portal's exact meter TABLE (rows = start-of-day cumulative
 reading + that day's kWh; `data/portal_cumulative.csv`): chart-read generation was within 0.06
 kWh/day (13–19 Nov) and −0.3% over 1–12 Nov (from the Oct closing reading 3181.41); chart-read
