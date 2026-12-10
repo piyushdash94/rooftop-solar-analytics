@@ -62,6 +62,8 @@ a{color:var(--pv)} a:focus-visible{outline:2px solid var(--sun);outline-offset:2
 .stats .fig b{font-size:1.45rem}
 .latest .figs{grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));margin:12px 0 6px}
 .note{color:var(--muted);font-size:.92rem}
+td.est{font-style:italic;color:var(--muted)}
+details.dec summary{cursor:pointer;font-weight:600;margin:.6rem 0}
 .table-wrap{overflow-x:auto;margin:.4rem 0}
 table{border-collapse:collapse;width:100%;font-size:.93rem;font-variant-numeric:tabular-nums}
 th,td{text-align:right;padding:.32rem .45rem;border-bottom:1px solid var(--rule);white-space:nowrap}
@@ -147,6 +149,11 @@ footer p{max-width:none}
     <div class="fig"><b>₹<span data-k="latest.bill">1,061</span></b><span>paid; about ₹<span data-k="latest_check.without">3,072</span> without solar</span></div>
   </div>
   <p>A cyclone in the Bay of Bengal cut output to 4.7, 1.95 and 1.25 kWh on 18, 19 and 20 November, and only <span data-k="latest_check.darker_years">1</span> of the ten Novembers from 2016 to 2025 had less sun. Against the weather it actually had, November came in <span data-k="latest_check.exp_short">3</span>% <span data-k="latest_check.exp_dir">below</span> expectation. <b><span data-k="mtd.label">December</span> so far</b> (to <span data-k="mtd.to">9 December</span>): <span class="num" data-k="mtd.per_day">11.5</span> kWh a day against <span class="num" data-k="mtd.fc_per_day">10.7</span> forecast for a typical December. The sky explains the gap: to <span data-k="mtd.wx_to">5 December</span>, the latest day with satellite data, sunlight was <span data-k="mtd.sun_vs">12</span>% above the same days of 2016 to 2025. Against that weather, output came in <span data-k="mtd.exp_short">4</span>% <span data-k="mtd.exp_dir">below</span> what the model expected, close to November's 3%.</p>
+  <p>So far this month the house used <span class="num" data-k="mtd.demand">152</span> kWh, <span data-k="mtd.dem_day">16.9</span> a day. Solar covered <span data-k="mtd.ss">32</span>% of it directly, and with export credit the panels offset <span data-k="mtd.offset">68</span>% of the bill's units; <span data-k="mtd.net">48</span> net units are on the meter. The portal skipped <span data-k="mtd.est_days">3 and 4</span> December on the net meter, so those two days are estimates (in italics below); their two-day import total is exact.</p>
+  <details class="dec"><summary>December day by day, with meter readings</summary>
+    <div class="table-wrap"><table id="t-dec"><thead><tr><th>Day</th><th>Made</th><th>Bought</th><th>Sent back</th><th>Used from solar</th><th>House used</th><th>Solar meter</th><th>Import meter</th><th>Export meter</th></tr></thead><tbody></tbody></table></div>
+    <p class="note">kWh. Meter readings are at the start of each day. Generation and import readings come from the portal's meter table; the export reading is carried forward from the November closing reading, so after a skipped day it carries that day's estimate. Italic values are estimates: export from the November–December relation between generation and solar used at home, import by sharing the exact two-day total so both days use the same amount.</p>
+  </details>
 </div>
 </section>
 
@@ -219,7 +226,7 @@ footer p{max-width:none}
     <div class="fig"><b class="pv"><span data-k="grid.used_pct">56</span>%</b><span>of all solar used at home; <span data-k="grid.exp_pct">44</span>% sent out</span></div>
     <div class="fig"><b class="sun"><span data-k="grid.sunny_exp">54</span>%</b><span>sent out on sunny days, <span data-k="grid.dull_exp">18</span>% on dull ones</span></div>
     <div class="fig"><b class="rain"><span data-k="grid.imp_max.kwh">48.5</span> kWh</b><span>bought on <span data-k="grid.imp_max.d">3 Jun</span>, the most in a day</span></div>
-    <div class="fig"><b><span data-k="grid.netx_n">3</span> of <span data-k="grid.days">293</span></b><span>days sent out more than they bought</span></div>
+    <div class="fig"><b><span data-k="grid.netx_n">3</span> of <span data-k="grid.days">300</span></b><span>days sent out more than they bought</span></div>
   </div>
   <div class="pair">
     <div class="panel">
@@ -230,7 +237,7 @@ footer p{max-width:none}
     <div class="panel">
       <h3>Each day's solar: used at home or sent out</h3>
       <div class="plot" id="c-self"></div>
-      <p class="cap">One bar per day with both meters (<span data-k="grid.self_n">41</span> days from 21 October), dullest to sunniest. The house uses about <span data-k="grid.sunny_use">6.1</span> kWh while the sun is up, so sunny days export more than half.</p>
+      <p class="cap">One bar per day with both meters (<span data-k="grid.self_n">48</span> days from 21 October), dullest to sunniest. The house uses about <span data-k="grid.sunny_use">6.1</span> kWh while the sun is up, so sunny days export more than half.</p>
     </div>
   </div>
   <div class="pair">
@@ -249,7 +256,7 @@ footer p{max-width:none}
     <div>
       <p style="margin-top:0">Billed units stayed above 400 in <span data-k="worth.top_months">6</span> of <span data-k="worth.n">10</span> months, so most solar units saved the full ₹<span data-k="worth.top">6.34</span>. In <span data-k="worth.latest.m">Nov</span> only <span data-k="worth.latest.net">215</span> units were billed and a unit saved ₹<span data-k="worth.latest.per_kwh">6.11</span>. Across all months the average is ₹<span data-k="worth.avg">6.25</span>.</p>
       <p>The house paid ₹<span class="num" data-k="money.paid">22,859</span> in all; without solar the same electricity would have cost about ₹<span class="num" data-k="money.without">44,796</span>. About ₹<span data-k="worth.other_typ">158</span> a month of meter rent and fixed charges is beyond solar's reach.</p>
-      <p class="note">Net usage plus export equals what was bought, not what the panels made. Generation is export plus the solar used at home, and only the solar meter records it. Daily buying shows no weekday pattern (<span data-k="grid.wk_lo">18</span> to <span data-k="grid.wk_hi">19.4</span> kWh on every day).</p>
+      <p class="note">Net usage plus export equals what was bought, not what the panels made. Generation is export plus the solar used at home, and only the solar meter records it. Daily buying shows no weekday pattern (<span data-k="grid.wk_lo">17.9</span> to <span data-k="grid.wk_hi">19.1</span> kWh on every day).</p>
     </div>
   </div>
 </div>
@@ -339,7 +346,7 @@ footer p{max-width:none}
   <thead><tr><th>Data</th><th>Source</th><th>Covers</th></tr></thead>
   <tbody>
   <tr><td>Monthly bills</td><td>TPCODL</td><td><span data-k="coverage.bills">10</span> bills from 9 Feb</td></tr>
-  <tr><td>Daily import and export</td><td>TPCODL consumer portal</td><td><span data-k="coverage.meter_days">293</span> days, <span data-k="coverage.meter_from">9 Feb</span> – <span data-k="coverage.meter_to">30 Nov</span></td></tr>
+  <tr><td>Daily import and export</td><td>TPCODL consumer portal</td><td><span data-k="coverage.meter_days">300</span> days, <span data-k="coverage.meter_from">9 Feb</span> – <span data-k="coverage.meter_to">9 Dec</span></td></tr>
   <tr><td>Daily solar generation</td><td>Portal solar meter</td><td><span data-k="coverage.gen_days">50</span> days, <span data-k="coverage.gen_from">21 Oct</span> – <span data-k="coverage.gen_to">9 Dec</span></td></tr>
   <tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite)</td><td>2016 onwards, to <span data-k="coverage.sun_to">5 Dec</span></td></tr>
   <tr><td>Weather cross-check, feels-like</td><td>ECMWF ERA5, via Open-Meteo</td><td><span data-k="xcheck.n">300</span> days of 2026</td></tr>
@@ -376,6 +383,9 @@ footer p{max-width:none}
     var tb=document.querySelector('#t-months tbody');
     if(tb){tb.innerHTML=D.monthly.map(function(m){var r=m.resid;var cls=r<=-8?' class="short"':'';
       return '<tr><td>'+m.label+'</td><td>'+m.gen.toFixed(1)+'</td><td>'+m.expected.toFixed(1)+'</td><td'+cls+'>'+(r>0?'+':r<0?'−':'')+Math.abs(r).toFixed(1)+'%</td><td>'+m.bill.toLocaleString('en-IN')+'</td></tr>'}).join('')}
+    var td=document.querySelector('#t-dec tbody');
+    if(td&&D.mtd_days){td.innerHTML=D.mtd_days.map(function(x){var e=x.est?' class="est"':'';var n=function(v){return v.toFixed(2)};var m=function(v){return v.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})};
+      return '<tr><td>'+x.d+'</td><td>'+n(x.gen)+'</td><td'+e+'>'+n(x.imp)+'</td><td'+e+'>'+n(x.exp)+'</td><td'+e+'>'+n(x.self)+'</td><td'+e+'>'+n(x.demand)+'</td><td>'+m(x.r_gen)+'</td><td'+(x.imp_shown?'':' class="est"')+'>'+m(x.r_imp)+'</td><td'+(x.exp_est?' class="est"':'')+'>'+m(x.r_exp)+'</td></tr>'}).join('')}
     // 1. year: actual per day + forecast per day
     var dim=function(lbl){var mo={Jan:31,Feb:28,Mar:31,Apr:30,May:31,Jun:30,Jul:31,Aug:31,Sep:30,Oct:31,Nov:30,Dec:31};return mo[lbl.slice(0,3)]};
     var ax=D.monthly.map(function(m){return m.label+' 26'});

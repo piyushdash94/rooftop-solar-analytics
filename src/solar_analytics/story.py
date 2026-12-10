@@ -440,6 +440,70 @@ def _experiment(w26: pd.DataFrame, hist: pd.DataFrame, monthly: list[dict], roll
 
 
 @lru_cache(maxsize=1)
+def month_picture(start: str) -> dict:
+    """Day-by-day account of an unbilled month, with meter readings, from `start` (first day).
+
+    Exact where the portal gave it: generation (solar meter table), import and export (net
+    meter). Where the portal skipped days, the cumulative readings still fix the TOTAL over the
+    gap, and the days inside it are estimates, flagged `est`:
+    - export = generation - self-use, with self-use = a + b*generation fitted on every day that has
+      exact generation and export (the 0.37 kWh-per-kWh relation found in November);
+    - import: the gap's exact total, shared so that each day's demand is equal (demand moves with
+      temperature, which barely changes from one day to the next; the even split would instead
+      assume a sunny and a dull day draw the same from the grid).
+    Start-of-day readings: generation and import from the portal table where shown, otherwise
+    chained; export chained from the month's opening reading (not an independent reading).
+    """
+    gen = pd.read_csv(DATA_DIR / "daily_generation.csv", parse_dates=["date"], index_col="date")
+    dm = load_daily_meter()
+    cum = pd.read_csv(DATA_DIR / "portal_cumulative.csv", parse_dates=["start_of_day"])
+    reads = pd.read_csv(DATA_DIR / "meter_readings.csv", parse_dates=["reading_date"])
+    t0 = pd.Timestamp(start)
+    g = gen.generation_kwh.loc[t0:].dropna()
+    if g.empty:
+        return {}
+    days = pd.date_range(t0, g.index.max())
+    ex = gen[gen.gen_source.str.contains("exact", na=False)].join(dm.export_kwh, how="inner").dropna(
+        subset=["generation_kwh", "export_kwh"])
+    b, a = np.polyfit(ex.generation_kwh, ex.generation_kwh - ex.export_kwh, 1)
+    resid = (ex.generation_kwh - ex.export_kwh) - (a + b * ex.generation_kwh)
+    t = pd.DataFrame(index=days)
+    t["gen"] = g.reindex(days)
+    t["imp"] = dm.import_kwh.reindex(days)
+    t["exp"] = dm.export_kwh.reindex(days)
+    t["est"] = t.exp.isna()
+    t["exp"] = t.exp.fillna(t.gen - (a + b * t.gen))
+    t["self"] = t.gen - t.exp
+    ci = cum[cum.parameter == "import"].set_index("start_of_day").reading_kwh.sort_index()
+    gaps = t.index[t.imp.isna()]
+    for lo in ci.index[ci.index <= days[-1]]:                 # each run of missing import days
+        hi = ci.index[ci.index > lo]
+        if not len(hi):
+            break
+        span = t.loc[lo:hi[0] - pd.Timedelta(days=1)]
+        miss = span.index.intersection(gaps)
+        if len(miss):
+            left = ci[hi[0]] - ci[lo] - span.imp.sum()        # the gap's exact total
+            dem = (left + span.loc[miss, "self"].sum()) / len(miss)
+            t.loc[miss, "imp"] = dem - span.loc[miss, "self"]
+    t["demand"] = t.imp + t.self
+    t["net"] = t.imp - t.exp
+    shown = cum.set_index(["start_of_day", "parameter"]).reading_kwh
+    open_ = {p: float(shown[t0, p]) if (t0, p) in shown.index else    # portal table (3 dp) first
+             float(reads[(reads.parameter == p) & (reads.reading_date == t0 - pd.Timedelta(days=1))]
+                   .reading_kwh.iloc[0]) for p in ("generation", "import", "export")}
+    for p, col in (("generation", "gen"), ("import", "imp"), ("export", "exp")):
+        t["r_" + col] = open_[p] + t[col].cumsum().shift(fill_value=0)
+    t["r_imp_shown"] = [(d, "import") in shown.index for d in t.index]
+    tot = t[["gen", "imp", "exp", "self", "demand", "net"]].sum()
+    return {
+        "days": t, "fit": {"a": float(a), "b": float(b), "n": len(ex), "sd": float(resid.std(ddof=2))},
+        "close": {"generation": open_["generation"] + tot.gen, "import": open_["import"] + tot.imp,
+                  "export": open_["export"] + tot.exp},
+        "totals": tot.to_dict(),
+    }
+
+
 def compute() -> dict:
     tariff = Tariff()
     bills = load_bills()

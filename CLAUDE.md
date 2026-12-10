@@ -120,7 +120,15 @@ within the monthly scatter (LOO 3.1%); it is the first point for the Nov→Feb d
 
 Portal meter tables photographed 10 Dec: generation 1–9 Dec exact (103.94 kWh, 11.55/day; 4 Dec
 8.32 low). Import 1–9 Dec 103.80 kWh; the portal skipped the 3–4 Dec import rows, so their two-day
-step (26.851) is split evenly (`imp_source` says so). No December export yet, so no demand.
+step (26.851) is left blank in daily_generation.csv. December import/export (portal xlsx, 10 Dec)
+is in `daily_meter.csv` except 3–4 Dec (skipped by the portal, like 12–13 Oct; keep that file
+exact). `story.month_picture(start)` builds the month's day-by-day account with start-of-day
+readings: export on skipped days = gen − self-use (self = 1.22 + 0.367·gen, fitted on the 25 exact
+days 13 Nov–9 Dec, sd 0.88); the gap's exact import total shared so demand is equal on each day
+(3 Dec 12.70, 4 Dec 14.15). Export readings are chained from the Nov closing, so after a skipped
+day they carry its estimate. 1–9 Dec: export 55.7 (2 days est), demand 152.1 (16.9/day),
+self-sufficiency 32%, bill offset 68%, net 48.1 units. Page: one paragraph + a <details> table
+(`mtd_days`); estimates in italics.
 `test_december_days_equal_the_steps_between_cumulative_readings` checks every step. NASA sunlight
 to 5 Dec (+12% vs the same days 2016–2025); physics (η frozen) 4% above actual on those 5 days,
 the same sign and size as November. ERA5 (to 9 Dec, cross-check) misses the 4 Dec haze and puts

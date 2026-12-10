@@ -21,7 +21,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from solar_analytics import physics  # noqa: E402
+from solar_analytics import physics, story  # noqa: E402
 from solar_analytics.config import RAW_DIR, SITE, Tariff  # noqa: E402
 from solar_analytics.loaders import load_bills, load_daily_meter  # noqa: E402
 from solar_analytics.story import ETA_FROZEN, PUBLISHED_OCT_FORECAST, compute  # noqa: E402
@@ -126,7 +126,7 @@ def main() -> None:
 
     last_end = pd.Timestamp(B["monthly"][-1]["end"]) if "end" in B["monthly"][-1] else None
     cur = d[d.index > (last_end if last_end is not None else d.index.min())].dropna(subset=["generation_kwh"])
-    mtd = None
+    mtd, mtd_days = None, []
     if len(cur):
         cur = cur[cur.index.to_period("M") == cur.index[0].to_period("M")]  # the first unbilled month only
         mo = cur.index[0].month
@@ -136,6 +136,21 @@ def main() -> None:
                "gen": r(cur.generation_kwh.sum(), 0), "per_day": r(cur.generation_kwh.mean()),
                "fc": fmo["mean"] if fmo else None, "fc_per_day": r(fmo["mean"] / dim) if fmo else None,
                "imp": r(cur.import_kwh.sum(), 0), "to": cur.index[-1].strftime("%-d %B")}
+        pic = story.month_picture(cur.index[0].strftime("%Y-%m-01"))
+        if pic:  # whole-month account: exact days plus flagged estimates where the portal skipped days
+            T = pic["totals"]
+            mtd.update({"imp": r(T["imp"], 0), "exp": r(T["exp"], 0), "demand": r(T["demand"], 0),
+                        "net": r(T["net"], 0), "ss": r((T["gen"] - T["exp"]) / T["demand"] * 100, 0),
+                        "offset": r(T["gen"] / T["demand"] * 100, 0),
+                        "scr": r((T["gen"] - T["exp"]) / T["gen"] * 100, 0),
+                        "dem_day": r(T["demand"] / len(pic["days"])), "n_est": int(pic["days"].est.sum()),
+                        "est_days": " and ".join(i.strftime("%-d") for i in pic["days"].index[pic["days"].est])})
+            mtd_days = [{"d": i.strftime("%-d %b"), "gen": r(x.gen, 2), "imp": r(x.imp, 2), "exp": r(x.exp, 2),
+                         "self": r(x.self, 2), "demand": r(x.demand, 2), "est": bool(x.est),
+                         "r_gen": r(x.r_gen, 2), "r_imp": r(x.r_imp, 2), "r_exp": r(x.r_exp, 2),
+                         "imp_shown": bool(x.r_imp_shown), "exp_est": bool(x.r_exp_est)}
+                        for i, x in pic["days"].assign(r_exp_est=lambda t: t.est.cumsum().shift(fill_value=0) > 0)
+                        .iterrows()]
 
     winter = [x for x in fc if x["month"] in (11, 12, 1, 2)]
     compare["gap_year"] = r(sum(x["mean"] - x["line"] for x in fc), 0)
@@ -345,7 +360,7 @@ def main() -> None:
                      "bills": len(B["monthly"]), "days": f["n_days"], "fit_a": f["fit_a"], "fit_c": f["fit_c"],
                      "may": f["r_may"], "jul": f["jul_pct"].lstrip("−-"), "aug": f["aug_pct"].lstrip("−-"),
                      "white": f["paint_kwh"]},
-        "latest": monthly[-1], "mtd": mtd, "tests": tests, "check": check, "compare": compare,
+        "latest": monthly[-1], "mtd": mtd, "mtd_days": mtd_days, "tests": tests, "check": check, "compare": compare,
         "coverage": {"bill_from": B["monthly"][0]["start"], "bills": len(monthly),
                      "meter_days": int(meter.import_kwh.notna().sum()),
                      "meter_from": meter.index.min().strftime("%-d %b"), "meter_to": meter.index.max().strftime("%-d %b"),

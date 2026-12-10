@@ -177,7 +177,8 @@ def test_daily_readings_chain_onto_the_exact_meter_table():
 
 def test_december_days_equal_the_steps_between_cumulative_readings():
     """Every exact December day is the step between two start-of-day readings; where the
-    portal skipped rows (import, 3-4 Dec) the even split still sums to the two-day step."""
+    portal skipped rows (import, 3-4 Dec) the month picture's estimates still sum to the step,
+    and its chained readings land on every reading the portal showed."""
     from solar_analytics.config import DATA_DIR as DATA  # noqa: PLC0415
 
     gen = pd.read_csv(DATA / "daily_generation.csv", parse_dates=["date"], index_col="date")
@@ -186,9 +187,19 @@ def test_december_days_equal_the_steps_between_cumulative_readings():
     for param, col in (("generation", "generation_kwh"), ("import", "import_kwh")):
         r = cum[cum.parameter == param].set_index("start_of_day").reading_kwh.sort_index()
         r = r.loc["2026-12-01":]
-        days = dec[col].dropna()
-        end = days.index.max() + pd.Timedelta(days=1)
-        assert abs(days.sum() - (r[end] - r.iloc[0])) < 0.005
         for a, b in zip(r.index, r.index[1:], strict=False):
-            span = days.loc[a : b - pd.Timedelta(days=1)]
-            assert abs(span.sum() - (r[b] - r[a])) < 0.005, (param, a)
+            span = dec[col].loc[a : b - pd.Timedelta(days=1)]
+            if span.notna().all():
+                assert abs(span.sum() - (r[b] - r[a])) < 0.005, (param, a)
+
+    from solar_analytics.story import month_picture  # noqa: PLC0415
+
+    p = month_picture("2026-12-01")
+    t = p["days"]
+    for param, col in (("generation", "gen"), ("import", "imp")):
+        r = cum[cum.parameter == param].set_index("start_of_day").reading_kwh.loc["2026-12-01":]
+        for day, v in r.items():
+            if day in t.index:
+                assert abs(t.loc[day, "r_" + col] - v) < 0.005, (param, day)
+        assert abs(p["close"][param] - r.iloc[-1]) < 0.005
+    assert t.est.sum() == 2 and abs((t.gen - t.self - t.exp).abs().max()) < 1e-9
