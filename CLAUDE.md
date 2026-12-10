@@ -37,7 +37,7 @@ site/archive/index.html        the long technical article, frozen 18 Nov 2026 (d
 site/cities/index.html         twelve-cities page, frozen (do not edit)
 article/archive/               archived article as blog.md, PDF, figures, references.json
 app/streamlit_app.py           interactive explorer
-tests/                         44 tests; test_site.py keeps page and data.json in step
+tests/                         45 tests; test_site.py keeps page and data.json in step
 ```
 
 Prose numbers that will change belong in data.json with a data-k binding; add the field in
@@ -115,6 +115,18 @@ weather. With actual weather, physics expected ≈ 340 (+3% high; 1–28 Nov +2.
 under-forecast + dark month). Blind daily test now 38 days (to 28 Nov): physics MAE 1.07 kWh,
 bias +3.4%, R² 0.88; line 1.33, −3.8%, 0.83; persistence 2.7. A ~3% November over-forecast is
 within the monthly scatter (LOO 3.1%); it is the first point for the Nov→Feb dust rule.
+
+## December 2026 so far (added 2026-12-10)
+
+Portal meter tables photographed 10 Dec: generation 1–9 Dec exact (103.94 kWh, 11.55/day; 4 Dec
+8.32 low). Import 1–9 Dec 103.80 kWh; the portal skipped the 3–4 Dec import rows, so their two-day
+step (26.851) is split evenly (`imp_source` says so). No December export yet, so no demand.
+`test_december_days_equal_the_steps_between_cumulative_readings` checks every step. NASA sunlight
+to 5 Dec (+12% vs the same days 2016–2025); physics (η frozen) 4% above actual on those 5 days,
+the same sign and size as November. ERA5 (to 9 Dec, cross-check) misses the 4 Dec haze and puts
+physics 8% high. Typical-Dec forecast 332 (10.7/day); actual runs +7%, all weather. `mtd` in
+data.json carries wx_days, sun_vs, vs_exp. weather.fetch_daytime_air now drops unpublished days
+(it wrote 0 °C for them).
 
 ## Data state as of 2026-11-24 (through the October bill)
 

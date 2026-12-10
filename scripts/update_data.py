@@ -148,6 +148,17 @@ def main() -> None:
     #      Ground and panel plane; 2026 (NASA, and ERA5 as a cross-check) against 2016-2025.
     hist = physics.effective_irradiation(physics.load_daily(RAW_DIR / "nasa_power_daily_2016_2025.csv"))
     hist.index = hist.index.tz_localize(None)
+    if mtd:  # the month so far against its weather: days NASA has published, same calendar days in 2016-2025
+        wx = cur.join(d[["model", "ALLSKY_SFC_SW_DWN"]], rsuffix="_d").dropna(subset=["model"])
+        if len(wx):
+            same = hist[(hist.index.month == mo) & hist.index.day.isin(wx.index.day)]
+            mtd.update({"wx_days": len(wx), "wx_to": wx.index[-1].strftime("%-d %B"),
+                        "sun": r(wx.ALLSKY_SFC_SW_DWN.mean(), 2), "sun_typ": r(same.ALLSKY_SFC_SW_DWN.mean(), 2),
+                        "sun_vs": r((wx.ALLSKY_SFC_SW_DWN.mean() / same.ALLSKY_SFC_SW_DWN.mean() - 1) * 100, 0),
+                        "vs_fc": r((mtd["per_day"] / mtd["fc_per_day"] - 1) * 100, 0),
+                        "vs_exp": r((wx.generation_kwh.sum() / wx.model.sum() - 1) * 100, 0)})
+            mtd["exp_short"] = abs(mtd["vs_exp"])
+            mtd["exp_dir"] = "below" if mtd["vs_exp"] < 0 else "above"
     yr = hist.ALLSKY_SFC_SW_DWN.groupby([hist.index.year, hist.index.month]).mean().unstack()
     yp = hist.poa.groupby([hist.index.year, hist.index.month]).mean().unstack()
     WX = B["weather_xcheck"]

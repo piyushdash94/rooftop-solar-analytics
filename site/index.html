@@ -97,7 +97,7 @@ footer p{max-width:none}
     <div>
       <h1>Our rooftop solar, read from the bills</h1>
       <p class="dek">A 3 kW bifacial system on our family's roof in Bhubaneswar, tracked from electricity bills, daily meter readings and satellite weather.</p>
-      <p class="byline">Piyush Dash · Satya Vihar · data to <span data-k="mtd.to">1 December</span> 2026</p>
+      <p class="byline">Piyush Dash · Satya Vihar · data to <span data-k="mtd.to">9 December</span> 2026</p>
     </div>
     <div class="ledger">
       <p class="grp">Electricity, 9 February to 30 November</p>
@@ -141,12 +141,12 @@ footer p{max-width:none}
   <h2>Latest: the <span data-k="latest.label">Nov</span> bill</h2>
   <div class="figs">
     <div class="fig"><b class="pv"><span data-k="latest.gen">329</span> kWh</b><span>made, against <span data-k="latest_check.fc">364</span> in a typical November</span></div>
-    <div class="fig"><b class="sun">−<span data-k="latest_check.sun_below">5</span>%</b><span>sunlight below a normal November</span></div>
+    <div class="fig"><b class="sun">−<span data-k="latest_check.sun_below">6</span>%</b><span>sunlight below a normal November</span></div>
     <div class="fig"><b class="rain"><span data-k="latest.imp">385.8</span> kWh</b><span>bought from the grid</span></div>
     <div class="fig"><b><span data-k="latest.exp">170.6</span> kWh</b><span>sent back</span></div>
     <div class="fig"><b>₹<span data-k="latest.bill">1,061</span></b><span>paid; about ₹<span data-k="latest_check.without">3,072</span> without solar</span></div>
   </div>
-  <p>A cyclone in the Bay of Bengal cut output to 4.7, 1.95 and 1.25 kWh on 18, 19 and 20 November, and only <span data-k="latest_check.darker_years">1</span> of the ten Novembers from 2016 to 2025 had less sun. Against the weather it actually had, November came in <span data-k="latest_check.exp_short">4.3</span>% <span data-k="latest_check.exp_dir">below</span> expectation. <b><span data-k="mtd.label">December</span> so far</b> (to <span data-k="mtd.to">1 December</span>): <span class="num" data-k="mtd.per_day">12.6</span> kWh a day against <span class="num" data-k="mtd.fc_per_day">10.7</span> forecast.</p>
+  <p>A cyclone in the Bay of Bengal cut output to 4.7, 1.95 and 1.25 kWh on 18, 19 and 20 November, and only <span data-k="latest_check.darker_years">1</span> of the ten Novembers from 2016 to 2025 had less sun. Against the weather it actually had, November came in <span data-k="latest_check.exp_short">3</span>% <span data-k="latest_check.exp_dir">below</span> expectation. <b><span data-k="mtd.label">December</span> so far</b> (to <span data-k="mtd.to">9 December</span>): <span class="num" data-k="mtd.per_day">11.5</span> kWh a day against <span class="num" data-k="mtd.fc_per_day">10.7</span> forecast for a typical December. The sky explains the gap: to <span data-k="mtd.wx_to">5 December</span>, the latest day with satellite data, sunlight was <span data-k="mtd.sun_vs">12</span>% above the same days of 2016 to 2025. Against that weather, output came in <span data-k="mtd.exp_short">4</span>% <span data-k="mtd.exp_dir">below</span> what the model expected, close to November's 3%.</p>
 </div>
 </section>
 
@@ -158,7 +158,7 @@ footer p{max-width:none}
     <div class="panel">
       <h3>Output follows sunlight</h3>
       <div class="plot" id="c-sun"></div>
-      <p class="cap">One dot per billing month. Line: kWh per day = <span data-k="headline.fit_a">2.19</span> × sunlight + <span data-k="headline.fit_c">1.91</span>. Sunlight from NASA's POWER satellite service.</p>
+      <p class="cap">One dot per billing month. Line: kWh per day = <span data-k="headline.fit_a">2.18</span> × sunlight + <span data-k="headline.fit_c">1.96</span>. Sunlight from NASA's POWER satellite service.</p>
     </div>
     <div class="panel">
       <h3>Peak sun hours, 2026 against normal</h3>
@@ -184,17 +184,17 @@ footer p{max-width:none}
       <div class="table-wrap"><table class="score">
       <thead><tr><th></th><th>Simple regression</th><th>Physics model</th></tr></thead>
       <tbody>
-      <tr><td>Typical miss on a month left out of the fit</td><td><span data-k="compare.line.mae">5.3</span>%</td><td class="win"><span data-k="compare.phys.mae">3</span>%</td></tr>
+      <tr><td>Typical miss on a month left out of the fit</td><td><span data-k="compare.line.mae">5.5</span>%</td><td class="win"><span data-k="compare.phys.mae">2.9</span>%</td></tr>
       <tr><td>Worst month</td><td><span data-k="compare.line.worst">16.2</span>%</td><td class="win"><span data-k="compare.phys.worst">9.4</span>%</td></tr>
-      <tr><td>Blind test, <span data-k="holdout.n">38</span> days: typical daily miss</td><td><span data-k="holdout.line.mae">1.3</span> kWh</td><td class="win"><span data-k="holdout.physics.mae">1.1</span> kWh</td></tr>
-      <tr><td>Total over those days, vs the meter</td><td><span data-k="holdout.line.bias_s">−4%</span></td><td><span data-k="holdout.physics.bias_s">+3%</span></td></tr>
-      <tr><td>Clear days / cloudy days</td><td><span data-k="holdout.line.clear_s">−7%</span> / <span data-k="holdout.line.cloudy_s">+10%</span></td><td class="win"><span data-k="holdout.physics.clear_s">+4%</span> / <span data-k="holdout.physics.cloudy_s">+3%</span></td></tr>
-      <tr><td>Forecast for a typical year</td><td><span data-k="compare.line.year">4,413</span> kWh</td><td><span data-k="compare.phys.year">4,535</span> kWh</td></tr>
+      <tr><td>Blind test, <span data-k="holdout.n">45</span> days: typical daily miss</td><td><span data-k="holdout.line.mae">1.3</span> kWh</td><td class="win"><span data-k="holdout.physics.mae">1</span> kWh</td></tr>
+      <tr><td>Total over those days, vs the meter</td><td><span data-k="holdout.line.bias_s">−4%</span></td><td><span data-k="holdout.physics.bias_s">+4%</span></td></tr>
+      <tr><td>Clear days / cloudy days</td><td><span data-k="holdout.line.clear_s">−7%</span> / <span data-k="holdout.line.cloudy_s">+11%</span></td><td class="win"><span data-k="holdout.physics.clear_s">+3%</span> / <span data-k="holdout.physics.cloudy_s">+7%</span></td></tr>
+      <tr><td>Forecast for a typical year</td><td><span data-k="compare.line.year">4,417</span> kWh</td><td><span data-k="compare.phys.year">4,535</span> kWh</td></tr>
       </tbody></table></div>
     </div>
     <div>
       <p style="margin-top:0">The physics model's error is steady on clear and cloudy days alike, so it follows the weather correctly. The regression's straight line never reaches zero, so it guesses high on dark days and low on bright ones. A forecast from typical weather alone missed by <span data-k="holdout.typical.mae">2.6</span> kWh a day: knowing the actual weather is what makes the difference.</p>
-      <p>The models disagree most about winter: <span data-k="compare.gap_winter">108</span> of the <span data-k="compare.gap_year">121</span> kWh a year between them fall in November to February, because only the physics model knows the tilted panels catch more of the low winter sun.</p>
+      <p>The models disagree most about winter: <span data-k="compare.gap_winter">107</span> of the <span data-k="compare.gap_year">119</span> kWh a year between them fall in November to February, because only the physics model knows the tilted panels catch more of the low winter sun.</p>
     </div>
   </div>
 </div>
@@ -258,7 +258,7 @@ footer p{max-width:none}
 <section class="band" id="bills">
 <div class="wrap">
   <h2>Why the bills went up anyway</h2>
-  <p>Daily use went from about 19 kWh in February to 35 in June while the panels worked normally. The reason is heat. Group the days by how warm they were and the pattern is plain: the house uses a steady amount until about <span data-k="hinge.tb">25.5</span> °C, then about <span data-k="hinge.slope">2.2</span> kWh more for every extra degree. That is the air conditioning.</p>
+  <p>Daily use went from about 19 kWh in February to 35 in June while the panels worked normally. The reason is heat. Group the days by how warm they were and the pattern is plain: the house uses a steady amount until about <span data-k="hinge.tb">25.2</span> °C, then about <span data-k="hinge.slope">2.2</span> kWh more for every extra degree. That is the air conditioning.</p>
   <div class="pair">
     <div class="panel">
       <h3>Household use by temperature</h3>
@@ -272,11 +272,11 @@ footer p{max-width:none}
     </div>
   </div>
   <div class="stats">
-    <div class="fig"><b><span data-k="temp_note.cool_use">18.5</span> → <span data-k="temp_note.hot_use">35.4</span></b><span>kWh used a day, at 24 °C or below → 32 °C or above</span></div>
+    <div class="fig"><b><span data-k="temp_note.cool_use">18.2</span> → <span data-k="temp_note.hot_use">35.4</span></b><span>kWh used a day, at 24 °C or below → 32 °C or above</span></div>
     <div class="fig"><b class="rain"><span data-k="temp_note.cool_imp">12.1</span> → <span data-k="temp_note.hot_imp">26.7</span></b><span>kWh bought a day, cool days → hot days</span></div>
-    <div class="fig"><b class="sun"><span data-k="temp_note.cool_exp">6.9</span> → <span data-k="temp_note.hot_exp">5</span></b><span>kWh sent back a day, cool days → hot days</span></div>
+    <div class="fig"><b class="sun"><span data-k="temp_note.cool_exp">6.8</span> → <span data-k="temp_note.hot_exp">5</span></b><span>kWh sent back a day, cool days → hot days</span></div>
   </div>
-  <p>On hot days the house buys about twice as much and sends back less, because the air conditioning uses solar that would otherwise go to the grid. Household events are left out of these averages: use fell about 156 kWh while the house was mostly empty from 16 to 23 May, and guests from 30 September to 8 October added about 86 kWh. The "feels like" temperature, which adds humidity, explains daily use no better than plain temperature (<span data-k="feels.pct">45</span>% of the variation against <span data-k="feels.air_pct">45</span>%), because here the two rise and fall together.</p>
+  <p>On hot days the house buys about twice as much and sends back less, because the air conditioning uses solar that would otherwise go to the grid. Household events are left out of these averages: use fell about 156 kWh while the house was mostly empty from 16 to 23 May, and guests from 30 September to 8 October added about 86 kWh. The "feels like" temperature, which adds humidity, explains daily use no better than plain temperature (<span data-k="feels.pct">46</span>% of the variation against <span data-k="feels.air_pct">47</span>%), because here the two rise and fall together.</p>
 </div>
 </section>
 
@@ -310,8 +310,8 @@ footer p{max-width:none}
     </div>
   </div>
   <p>The gap between the two lines is the heat: the panels ran hottest in <span data-k="heat.hot">Apr</span>, at about <span class="num" data-k="heat.hot_tcell">53.7</span> °C, which cost <span data-k="heat.hot_loss">8.8</span>% of the output. With heat taken out the ratio stays near <span data-k="pr.prt_med">0.93</span> except in <span data-k="pr.below_s">May and October</span>. It reads above the 0.80–0.85 usually reported because light on the panels' backs adds output without being counted, and the sunlight is a satellite estimate, so it compares our months, not roofs.</p>
-  <p><b>May is not settled.</b> On a second, independent weather source (ECMWF's ERA5), which reads about <span data-k="xcheck.more">10</span>% sunnier, May looks normal (<span data-k="xcheck.may_era5">0.8</span>%) and the monsoon months look short instead. ERA5 is known to read too bright under cloud and NASA fits our bills better, so we keep NASA, but May's shortfall depends on which is right. Heat and dust could also explain it.</p>
-  <p><b>The winter test.</b> Before any winter bill, we wrote down how heat, dust and sky clarity would each show up in December and January. After two corrections to our data their predictions differ by less than the normal scatter, so winter cannot pick between them; a fall of five points or more from November to February would still point to dust. November was <span data-k="latest_check.exp_short">4.3</span>% <span data-k="latest_check.exp_dir">below</span> expectation.</p>
+  <p><b>May is not settled.</b> On a second, independent weather source (ECMWF's ERA5), which reads about <span data-k="xcheck.more">9</span>% sunnier, May looks normal (<span data-k="xcheck.may_era5">0.8</span>%) and the monsoon months look short instead. ERA5 is known to read too bright under cloud and NASA fits our bills better, so we keep NASA, but May's shortfall depends on which is right. Heat and dust could also explain it.</p>
+  <p><b>The winter test.</b> Before any winter bill, we wrote down how heat, dust and sky clarity would each show up in December and January. After two corrections to our data their predictions differ by less than the normal scatter, so winter cannot pick between them; a fall of five points or more from November to February would still point to dust. November was <span data-k="latest_check.exp_short">3</span>% <span data-k="latest_check.exp_dir">below</span> expectation.</p>
 </div>
 </section>
 
@@ -340,16 +340,16 @@ footer p{max-width:none}
   <tbody>
   <tr><td>Monthly bills</td><td>TPCODL</td><td><span data-k="coverage.bills">10</span> bills from 9 Feb</td></tr>
   <tr><td>Daily import and export</td><td>TPCODL consumer portal</td><td><span data-k="coverage.meter_days">293</span> days, <span data-k="coverage.meter_from">9 Feb</span> – <span data-k="coverage.meter_to">30 Nov</span></td></tr>
-  <tr><td>Daily solar generation</td><td>Portal solar meter</td><td><span data-k="coverage.gen_days">42</span> days, <span data-k="coverage.gen_from">21 Oct</span> – <span data-k="coverage.gen_to">1 Dec</span></td></tr>
-  <tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite)</td><td>2016 onwards, to <span data-k="coverage.sun_to">28 Nov</span></td></tr>
-  <tr><td>Weather cross-check, feels-like</td><td>ECMWF ERA5, via Open-Meteo</td><td><span data-k="xcheck.n">293</span> days of 2026</td></tr>
+  <tr><td>Daily solar generation</td><td>Portal solar meter</td><td><span data-k="coverage.gen_days">50</span> days, <span data-k="coverage.gen_from">21 Oct</span> – <span data-k="coverage.gen_to">9 Dec</span></td></tr>
+  <tr><td>Sunlight, temperature, rain</td><td>NASA POWER (satellite)</td><td>2016 onwards, to <span data-k="coverage.sun_to">5 Dec</span></td></tr>
+  <tr><td>Weather cross-check, feels-like</td><td>ECMWF ERA5, via Open-Meteo</td><td><span data-k="xcheck.n">300</span> days of 2026</td></tr>
   </tbody></table></div>
   <p class="note">Panel details come from the Waaree bifacial module datasheet, and the cyclone timing from India Meteorological Department warnings as reported in the press. All the code and data are on GitHub, and a longer, more technical version is kept as an archive.</p>
 
 <footer>
 <p><a href="https://github.com/piyushdash94/rooftop-solar-analytics">Code and data on GitHub</a> · <a href="archive/">Full technical article (archived, 18 Nov 2026)</a> · <a href="cities/">Same roof, twelve cities</a></p>
 <p>Sources: <a href="https://power.larc.nasa.gov/docs/methodology/">NASA POWER methodology</a> · <a href="https://rooftopsolarindia.com/datasheet/waaree-energies/datasheet-waaree-elite-n-type-bifacial-555W-560W-565W-570W-575W-580W-585W.pdf">Waaree BiN-01 datasheet</a> · <a href="https://doi.org/10.1002/pip.1219">Reich et al. 2012, performance ratio of well-kept systems</a> · <a href="https://www.cbip.org/RegulationsData/Odisha/April2019/1%20Summary%20Net%20Metering-2016.pdf">OERC net metering order (summary)</a> · <a href="https://open-meteo.com/en/docs/historical-weather-api">Open-Meteo historical weather (ERA5)</a> · <a href="https://publications.jrc.ec.europa.eu/repository/handle/JRC108636">Urraca et al. 2018, ERA5 sunlight under cloud</a> · <a href="https://www.nationpathindia.com/environment/bay-of-bengal-depression-imd-pre-cyclone-watch-andhra-odisha-november-2026">IMD pre-cyclone watch, 15 Nov 2026 (Nation Path India)</a></p>
-<p>Numbers and charts on this page update from <code>data.json</code> when new data arrives; last updated <span data-k="updated">2026-12-03</span>.</p>
+<p>Numbers and charts on this page update from <code>data.json</code> when new data arrives; last updated <span data-k="updated">2026-12-10</span>.</p>
 </footer>
 </div>
 </section>

@@ -71,12 +71,13 @@ def fetch_daytime_air(start: str, end: str, lat: float = SITE.latitude,
     day = h.resample("D")
     out = pd.DataFrame({
         "t_mean": day.T2M.mean(),
-        "t_cs": (h.T2M * h.cs).resample("D").sum() / day.cs.sum(),
+        "t_cs": (h.T2M * h.cs).resample("D").sum(min_count=1) / day.cs.sum(),
         "t_sun": (h.T2M * h.ALLSKY_SFC_SW_DWN).resample("D").sum()
         / day.ALLSKY_SFC_SW_DWN.sum(min_count=1),
     })
     out.index.name = "date"
-    return out.round(3)
+    # days NASA has not published yet are left out, not written as zero
+    return out[out.t_mean.notna()].round(3)
 
 
 def refresh(start: str, end: str, path: Path | None = None) -> Path:

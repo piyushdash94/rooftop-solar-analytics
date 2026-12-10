@@ -173,3 +173,22 @@ def test_daily_readings_chain_onto_the_exact_meter_table():
     i = reads["2026-10-31", "import"] + meter.import_kwh[nov].sum()
     assert abs(g - cum["2026-12-01", "generation"]) < 0.01
     assert abs(i - cum["2026-12-01", "import"]) < 0.01
+
+
+def test_december_days_equal_the_steps_between_cumulative_readings():
+    """Every exact December day is the step between two start-of-day readings; where the
+    portal skipped rows (import, 3-4 Dec) the even split still sums to the two-day step."""
+    from solar_analytics.config import DATA_DIR as DATA  # noqa: PLC0415
+
+    gen = pd.read_csv(DATA / "daily_generation.csv", parse_dates=["date"], index_col="date")
+    cum = pd.read_csv(DATA / "portal_cumulative.csv", parse_dates=["start_of_day"])
+    dec = gen.loc["2026-12-01":]
+    for param, col in (("generation", "generation_kwh"), ("import", "import_kwh")):
+        r = cum[cum.parameter == param].set_index("start_of_day").reading_kwh.sort_index()
+        r = r.loc["2026-12-01":]
+        days = dec[col].dropna()
+        end = days.index.max() + pd.Timedelta(days=1)
+        assert abs(days.sum() - (r[end] - r.iloc[0])) < 0.005
+        for a, b in zip(r.index, r.index[1:], strict=False):
+            span = days.loc[a : b - pd.Timedelta(days=1)]
+            assert abs(span.sum() - (r[b] - r[a])) < 0.005, (param, a)
