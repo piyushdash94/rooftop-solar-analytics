@@ -162,6 +162,15 @@ weeks: a fixed geometry cannot make a change within a week. Tilt is not the caus
 1–19 Dec account: demand 240, self-sufficiency 32%, bill offset 81%, net 45 units. Generation is
 metered separately, so the low use does not touch the generation shortfall.
 
+## Ledger to the latest day (added 2026-12-20, owner's ask)
+
+`ledger` in data.json: the header carries energy and money to the last day of the month account
+(`acct_to`), not just to the last bill. Unbilled month = estimate: net and demand units scaled to a
+full month, priced with Tariff.cost, scaled back (slabs are monthly), plus the median non-energy
+charge pro rata. 9 Feb–19 Dec: made 3,706, bought 5,714, sent 1,653; paid ₹23,117 (₹258 Dec est.),
+saved ₹23,015 (Dec est. ₹1,078), 50% lower. c-money gets a faded "Dec to 19 (est.)" bar. `money`
+(bills only) still feeds the bills-section sentence ("Up to the November bill ...").
+
 ## Seasons and money (added 2026-12-10, owner's question)
 
 Winter = 15 Oct–14 Mar (`story._in_winter`). `story._typical_seasons` (data.json

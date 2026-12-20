@@ -29,6 +29,10 @@ from solar_analytics.story import ETA_FROZEN, PUBLISHED_OCT_FORECAST, compute  #
 OUT = ROOT / "site" / "data.json"
 
 
+def money_to_label(bills):
+    return pd.Timestamp(bills.period_end.iloc[-1]).strftime("%-d %B")
+
+
 def r(x, n=1):
     return None if x is None or (isinstance(x, float) and np.isnan(x)) else round(float(x), n)
 
@@ -372,6 +376,28 @@ def main() -> None:
              "gen": r(bills.generation_kwh.sum(), 0), "imp": r(bills.import_kwh.sum(), 0),
              "exp": r(bills.export_kwh.sum(), 0), "net": r(bills.import_kwh.sum() - bills.export_kwh.sum(), 0)}
 
+    # ---- the same ledger carried to the last day with meter data: the unbilled month is an estimate.
+    #      Slabs are monthly, so its units are scaled to a full month, priced, and scaled back.
+    led = {"to": money_to_label(bills), **{k: money[k] for k in ("gen", "imp", "exp", "net", "paid", "without")},
+           "saved": r(saved, 0), "cut": money["cut"], "est_paid": 0, "est_saved": 0, "est_to": ""}
+    if pic:
+        T, nd = pic["totals"], len(pic["days"])
+        mdays = pic["days"].index[0].days_in_month
+        k = mdays / nd
+        price = lambda u: tariff.cost(max(u, 0.0) * k) / k  # noqa: E731
+        other = float(np.median([b.billed_amount_inr - tariff.cost(b.import_kwh - b.export_kwh)
+                                 for b in bills.itertuples()])) * nd / mdays
+        e_paid, e_without = price(T["net"]) + other, price(T["demand"]) + other
+        tot_paid, tot_saved = paid + e_paid, saved + e_without - e_paid
+        led.update({"to": pic["days"].index[-1].strftime("%-d %B"),
+                    "gen": r(bills.generation_kwh.sum() + T["gen"], 0), "imp": r(bills.import_kwh.sum() + T["imp"], 0),
+                    "exp": r(bills.export_kwh.sum() + T["exp"], 0),
+                    "net": r(bills.import_kwh.sum() - bills.export_kwh.sum() + T["net"], 0),
+                    "paid": r(tot_paid, 0), "without": r(tot_paid + tot_saved, 0), "saved": r(tot_saved, 0),
+                    "cut": r(tot_saved / (tot_paid + tot_saved) * 100, 0), "est_paid": r(e_paid, 0),
+                    "est_saved": r(e_without - e_paid, 0), "est_month": pic["days"].index[0].strftime("%B"),
+                    "est_to": pic["days"].index[-1].strftime("%-d %B")})
+
     # ---- winter (15 Oct - 14 Mar) vs summer, from the meters: where the solar went, how the house's
     # units were covered. Generation before 21 Oct is each bill's metered total shared by the model.
     sd = d[["import_kwh", "export_kwh"]].copy()
@@ -429,7 +455,7 @@ def main() -> None:
                      "gen_from": gen.index.min().strftime("%-d %b"), "gen_to": gen.generation_kwh.last_valid_index().strftime("%-d %b"),
                      "sun_to": w.ALLSKY_SFC_SW_DWN.last_valid_index().strftime("%-d %b")},
         "monthly": monthly, "forecast": fc, "daily": daily, "best": best, "sun": sun, "heat": heat,
-        "money": money, "seasons": seasons, "daily_fit": daily_fit, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "extra_kw": extra_kw, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
+        "money": money, "ledger": led, "seasons": seasons, "daily_fit": daily_fit, "grid": grid, "by_temp": by_temp, "temp_note": temp_note, "extra_kw": extra_kw, "xcheck": xcheck, "pr": pr, "latest_check": latest_check, "worth": worth, "holdout": holdout,
         "feels": {**{k: (r(v, 2) if not isinstance(v, list) else [{kk: r(vv, 2) for kk, vv in x.items()} for x in v])
                      for k, v in (hinge.get("feels") or {}).items()},
                   **({"pct": r(hinge["feels"]["r2"] * 100, 0), "air_pct": r(hinge["feels"]["r2_air"] * 100, 0)}

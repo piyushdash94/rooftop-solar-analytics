@@ -109,14 +109,14 @@ footer p{max-width:none}
       <p class="byline">Piyush Dash · Satya Vihar · data to <span data-k="mtd.to">19 December</span> 2026</p>
     </div>
     <div class="ledger">
-      <p class="grp">Electricity, 9 February to 30 November</p>
-      <div class="fig"><b class="pv"><span data-k="money.gen">3,510</span></b><span>kWh made by the panels</span></div>
-      <div class="fig"><b class="rain"><span data-k="money.imp">5,550</span></b><span>kWh bought from the grid</span></div>
-      <div class="fig"><b class="sun"><span data-k="money.exp">1,533</span></b><span>kWh sent back</span></div>
+      <p class="grp">Electricity, 9 February to <span data-k="ledger.to">19 December</span></p>
+      <div class="fig"><b class="pv"><span data-k="ledger.gen">3,706</span></b><span>kWh made by the panels</span></div>
+      <div class="fig"><b class="rain"><span data-k="ledger.imp">5,714</span></b><span>kWh bought from the grid</span></div>
+      <div class="fig"><b class="sun"><span data-k="ledger.exp">1,653</span></b><span>kWh sent back</span></div>
       <p class="grp">Money</p>
-      <div class="fig"><b>₹<span data-k="money.paid">22,859</span></b><span>billed for <span data-k="money.net">4,017</span> net units</span></div>
-      <div class="fig"><b class="pv">₹<span data-k="headline.saved">21,937</span></b><span>saved by solar</span></div>
-      <div class="fig"><b><span data-k="money.cut">49</span>%</b><span>lower than without solar</span></div>
+      <div class="fig"><b>₹<span data-k="ledger.paid">23,117</span></b><span>for <span data-k="ledger.net">4,061</span> net units, with about ₹<span data-k="ledger.est_paid">258</span> estimated for <span data-k="ledger.est_month">December</span> so far</span></div>
+      <div class="fig"><b class="pv">₹<span data-k="ledger.saved">23,015</span></b><span>saved by solar</span></div>
+      <div class="fig"><b><span data-k="ledger.cut">50</span>%</b><span>lower than without solar</span></div>
     </div>
   </div>
 
@@ -129,7 +129,7 @@ footer p{max-width:none}
     <div class="panel">
       <h3>Each bill, and what solar saved</h3>
       <div class="plot tall" id="c-money"></div>
-      <p class="cap">Each month: what the bill came to (blue) and what solar took off it (pale green). Together they make what the same electricity would have cost without solar.</p>
+      <p class="cap">Each month: what the bill came to (blue) and what solar took off it (pale green). Together they make what the same electricity would have cost without solar. The faded last bar is the unbilled month so far, an estimate on the slab tariff.</p>
     </div>
   </div>
 
@@ -275,7 +275,7 @@ footer p{max-width:none}
     </div>
     <div>
       <p style="margin-top:0">Billed units stayed above 400 in <span data-k="worth.top_months">6</span> of <span data-k="worth.n">10</span> months, so most solar units saved the full ₹<span data-k="worth.top">6.34</span>. In <span data-k="worth.latest.m">Nov</span> only <span data-k="worth.latest.net">215</span> units were billed and a unit saved ₹<span data-k="worth.latest.per_kwh">6.11</span>. Across all months the average is ₹<span data-k="worth.avg">6.25</span>.</p>
-      <p>The house paid ₹<span class="num" data-k="money.paid">22,859</span> in all; without solar the same electricity would have cost about ₹<span class="num" data-k="money.without">44,796</span>. About ₹<span data-k="worth.other_typ">158</span> a month of meter rent and fixed charges is beyond solar's reach.</p>
+      <p>Up to the November bill the house paid ₹<span class="num" data-k="money.paid">22,859</span> in all; without solar the same electricity would have cost about ₹<span class="num" data-k="money.without">44,796</span>. About ₹<span data-k="worth.other_typ">158</span> a month of meter rent and fixed charges is beyond solar's reach.</p>
       <p class="note">Net usage plus export equals what was bought, not what the panels made. Generation is export plus the solar used at home, and only the solar meter records it. Daily buying shows no weekday pattern (<span data-k="grid.wk_lo">17.4</span> to <span data-k="grid.wk_hi">18.8</span> kWh on every day).</p>
     </div>
   </div>
@@ -494,8 +494,10 @@ footer p{max-width:none}
       {type:'scatter',mode:'lines+markers',x:ax,y:D.monthly.map(function(m){return (m.imp-m.exp)/m.days}),name:'Billed (bought − sent)',line:{color:c('ink'),width:2},marker:{size:5,color:c('ink')},hovertemplate:'%{x}: %{y:.1f} kWh/day billed<extra></extra>'}],L);
     // 4b. each bill, and what solar saved
     L=base(340);L.barmode='stack';L.bargap=0.3;L.xaxis.type='category';L.yaxis.title={text:'₹ per month'};L.xaxis.tickangle=-45;
-    draw('c-money',[{type:'bar',x:ax,y:D.monthly.map(function(m){return m.bill}),name:'Billed',marker:{color:c('rain')},hovertemplate:'%{x}: billed ₹%{y:,.0f}<extra></extra>'},
-      {type:'bar',x:ax,y:D.monthly.map(function(m){return m.saved}),name:'Saved by solar',marker:{color:c('pv-soft')},hovertemplate:'%{x}: saved ₹%{y:,.0f}<extra></extra>'}],L);
+    var mx=ax.slice(),mb=D.monthly.map(function(m){return m.bill}),ms=D.monthly.map(function(m){return m.saved}),mo=ax.map(function(){return 1});
+    if(D.ledger&&D.ledger.est_to){mx.push(D.ledger.est_month.slice(0,3)+' to '+D.ledger.est_to.split(' ')[0]+' (est.)');mb.push(D.ledger.est_paid);ms.push(D.ledger.est_saved);mo.push(0.55)}
+    draw('c-money',[{type:'bar',x:mx,y:mb,name:'Billed',marker:{color:c('rain'),opacity:mo},hovertemplate:'%{x}: billed ₹%{y:,.0f}<extra></extra>'},
+      {type:'bar',x:mx,y:ms,name:'Saved by solar',marker:{color:c('pv-soft'),opacity:mo},hovertemplate:'%{x}: saved ₹%{y:,.0f}<extra></extra>'}],L);
     // 4d. winter and summer pies (SVG: the Plotly bundle here is cartesian only)
     function pie(title,parts){var C=2*Math.PI*38,off=0,big=parts.reduce(function(m,p){return p.v>m.v?p:m});
       var arcs=parts.map(function(p){var len=C*p.v/100,el='<circle cx="48" cy="48" r="38" fill="none" stroke="'+c(p.col)+'" stroke-width="18" stroke-dasharray="'+len.toFixed(2)+' '+C.toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 48 48)"/>';off+=len;return el}).join('');
