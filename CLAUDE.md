@@ -151,6 +151,11 @@ the daily satellite grid misses, low-sun shading (noon elevation moves only ~1.3
 cause unless a shadow edge crosses). Not separable yet. A panel wash would be a clean test but
 must be logged (dated event), since the Nov→Feb pre-registered dust rule assumes natural soiling.
 Daily η fit (55 days to 14 Dec) now 4.8% below bill η. Blind test 54 days: physics MAE 1.2, +6%.
+Export 10–19 Dec added (TPCODL report, 20 Dec): import matches the meter table on every day; export
+never exceeds generation. 10–19: export 64.20, demand 88.09 (8.8/day; 15–17 Dec ~6/day, 81–83% of
+solar exported). Reason unknown (owner not yet asked/confirmed); no occupancy row until confirmed.
+1–19 Dec account: demand 240, self-sufficiency 32%, bill offset 81%, net 45 units. Generation is
+metered separately, so the low use does not touch the generation shortfall.
 
 ## Seasons and money (added 2026-12-10, owner's question)
 
