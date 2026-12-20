@@ -1,2 +1,3 @@
 period_start,absent_days,note
 2026-05-01,8.0,"Owner: house 'kinda empty' (mostly unoccupied). Daily meter data dates it to 16-23 May (8 days); import never fell below ~7.5 kWh/day, so not fully empty. Demand only; solar ran as usual."
+2026-12-01,7.0,"Owner (20 Dec): house emptier from 13 Dec onwards, ongoing; 7 days counted to 19 Dec. Meter data: demand ~6-10 kWh/day from 13 Dec against ~17 before. Demand only; solar ran as usual."

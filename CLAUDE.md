@@ -153,7 +153,12 @@ must be logged (dated event), since the Nov→Feb pre-registered dust rule assum
 Daily η fit (55 days to 14 Dec) now 4.8% below bill η. Blind test 54 days: physics MAE 1.2, +6%.
 Export 10–19 Dec added (TPCODL report, 20 Dec): import matches the meter table on every day; export
 never exceeds generation. 10–19: export 64.20, demand 88.09 (8.8/day; 15–17 Dec ~6/day, 81–83% of
-solar exported). Reason unknown (owner not yet asked/confirmed); no occupancy row until confirmed.
+solar exported). Owner (20 Dec): house emptier from 13 Dec onwards, ongoing: EVENTS["away_dec"]
+(end 19 Dec, extend as data arrive) and an occupancy.csv row (7 days so far). Demand only.
+Tilt vs the December gap (owner again suspects > 12°): bias by tilt, NASA, bill-refitted η —
+week 1–7 Dec / 8–14 Dec: 5° +1.5/+12.7, 12° +5.6/+17.3, 20° +11.7/+24.0, 25° +15.2/+28.0. Steeper
+makes the winter over-forecast WORSE, and every tilt shows the same ~+11 pt jump between the two
+weeks: a fixed geometry cannot make a change within a week. Tilt is not the cause.
 1–19 Dec account: demand 240, self-sufficiency 32%, bill offset 81%, net 45 units. Generation is
 metered separately, so the low use does not touch the generation shortfall.
 

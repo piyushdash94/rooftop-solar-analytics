@@ -56,7 +56,8 @@ GUEST_MONTH = "Oct"             # owner: guests stayed about a week in October (
 # Household events located in the daily portal data (owner-confirmed where noted). Demand only.
 EVENTS = {"away": ("2026-05-16", "2026-05-23"),      # owner: house mostly empty
           "guests": ("2026-09-30", "2026-10-08"),    # owner: guests for about a week
-          "dip": ("2026-07-10", "2026-07-11")}       # unexplained two-day drop
+          "dip": ("2026-07-10", "2026-07-11"),       # unexplained two-day drop
+          "away_dec": ("2026-12-13", "2026-12-19")}  # owner: house emptier from 13 Dec (ongoing; extend the end)
 PUBLISHED_OCT_FORECAST = 388.8  # kWh, typical-October forecast published 2026-10-06, before the bill
 SURROUND_COOL = 1.3             # degC, module cooling over a cool-roof coating, measured on monofacial panels
                                 # (Mahmood et al. 2023); used only as the other bound of the white-roof heat effect
@@ -194,6 +195,8 @@ def _daily_demand(w26: pd.DataFrame, bills: pd.DataFrame) -> dict:
     ev = {}
     for k in EVENTS:
         s = d[d.event == k]
+        if s.empty:       # an event in a month that has no bill yet
+            continue
         ev[k] = {"days": len(s), "start": str(s.index.min().date()), "end": str(s.index.max().date()),
                  "dem": float(s.demand.mean()), "pred": float(s.pred.mean()), "total": float(s.res.sum()),
                  "imp_min": float(s.import_kwh.min()), "exp": float(s.export_kwh.mean())}
