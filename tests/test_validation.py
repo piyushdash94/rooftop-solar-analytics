@@ -201,5 +201,5 @@ def test_december_days_equal_the_steps_between_cumulative_readings():
         for day, v in r.items():
             if day in t.index:
                 assert abs(t.loc[day, "r_" + col] - v) < 0.005, (param, day)
-        assert abs(p["close"][param] - r.iloc[-1]) < 0.005
+        assert abs(p["close"][param] - r[t.index[-1] + pd.Timedelta(days=1)]) < 0.005
     assert t.est.sum() == 2 and abs((t.gen - t.self - t.exp).abs().max()) < 1e-9

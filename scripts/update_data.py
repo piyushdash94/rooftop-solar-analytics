@@ -136,10 +136,16 @@ def main() -> None:
                "gen": r(cur.generation_kwh.sum(), 0), "per_day": r(cur.generation_kwh.mean()),
                "fc": fmo["mean"] if fmo else None, "fc_per_day": r(fmo["mean"] / dim) if fmo else None,
                "imp": r(cur.import_kwh.sum(), 0), "to": cur.index[-1].strftime("%-d %B")}
+        cum = pd.read_csv(ROOT / "data" / "portal_cumulative.csv", parse_dates=["start_of_day"])
+        ci = cum[cum.parameter == "import"].set_index("start_of_day").reading_kwh
+        a0, a1 = cur.index[0], cur.index[-1] + pd.Timedelta(days=1)
+        if a0 in ci.index and a1 in ci.index:  # exact month-to-date import from the meter, skipped days included
+            mtd["imp"] = r(ci[a1] - ci[a0], 0)
         pic = story.month_picture(cur.index[0].strftime("%Y-%m-01"))
         if pic:  # whole-month account: exact days plus flagged estimates where the portal skipped days
             T = pic["totals"]
-            mtd.update({"imp": r(T["imp"], 0), "exp": r(T["exp"], 0), "demand": r(T["demand"], 0),
+            mtd.update({"acct_to": pic["days"].index[-1].strftime("%-d %B"), "acct_days": len(pic["days"]),
+                        "acct_imp": r(T["imp"], 0), "exp": r(T["exp"], 0), "demand": r(T["demand"], 0),
                         "net": r(T["net"], 0), "ss": r((T["gen"] - T["exp"]) / T["demand"] * 100, 0),
                         "offset": r(T["gen"] / T["demand"] * 100, 0),
                         "scr": r((T["gen"] - T["exp"]) / T["gen"] * 100, 0),
@@ -181,6 +187,13 @@ def main() -> None:
                         "sun_vs": r((wx.ALLSKY_SFC_SW_DWN.mean() / same.ALLSKY_SFC_SW_DWN.mean() - 1) * 100, 0),
                         "vs_fc": r((mtd["per_day"] / mtd["fc_per_day"] - 1) * 100, 0),
                         "vs_exp": r((wx.generation_kwh.sum() / wx.model.sum() - 1) * 100, 0)})
+            h1, h2 = wx.iloc[: len(wx) // 2], wx.iloc[len(wx) // 2:]
+            mtd.update({"exp_a": r(abs(h1.generation_kwh.sum() / h1.model.sum() - 1) * 100, 0),
+                        "exp_b": r(abs(h2.generation_kwh.sum() / h2.model.sum() - 1) * 100, 0),
+                        "a_to": h1.index[-1].strftime("%-d"), "b_from": h2.index[0].strftime("%-d")})
+            rain = d.PRECTOTCORR.dropna() if "PRECTOTCORR" in d else pd.Series(dtype=float)
+            if len(rain[rain >= 5]):
+                mtd["last_rain"] = rain[rain >= 5].index.max().strftime("%-d %B")
             mtd["exp_short"] = abs(mtd["vs_exp"])
             mtd["exp_dir"] = "below" if mtd["vs_exp"] < 0 else "above"
     yr = hist.ALLSKY_SFC_SW_DWN.groupby([hist.index.year, hist.index.month]).mean().unstack()

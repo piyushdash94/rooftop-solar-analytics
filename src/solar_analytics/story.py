@@ -495,7 +495,8 @@ def month_picture(start: str) -> dict:
     g = gen.generation_kwh.loc[t0:].dropna()
     if g.empty:
         return {}
-    days = pd.date_range(t0, g.index.max())
+    last_exp = dm.export_kwh.dropna().index.max()                # the account needs export: stop at its last day
+    days = pd.date_range(t0, min(g.index.max(), last_exp))
     ex = gen[gen.gen_source.str.contains("exact", na=False)].join(dm.export_kwh, how="inner").dropna(
         subset=["generation_kwh", "export_kwh"])
     b, a = np.polyfit(ex.generation_kwh, ex.generation_kwh - ex.export_kwh, 1)

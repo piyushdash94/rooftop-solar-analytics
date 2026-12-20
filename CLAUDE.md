@@ -137,6 +137,21 @@ day carry ~±1.2 kWh (2-day sum error) until a real export reading exists; daily
 exact. 1–9 Dec: export 55.1, demand 152.6, self-sufficiency 32%, bill offset 68%, net 48.7.
 Page: one paragraph + a <details> table (`mtd_days`); estimates in italics.
 
+## December 10–19 (added 2026-12-20)
+
+Portal meter tables (photos 20 Dec): generation 10–19 Dec exact (91.59 kWh; 14 Dec 5.83, 18 Dec 2.70),
+import 10–19 exact (60.70; 10 Dec 8.721 from the readings; 15–17 Dec only ~4 kWh/day). Charts match
+the tables. No export after 9 Dec, so `month_picture` now stops at the last export day (`acct_to`);
+mtd import comes from the cumulative readings (1–19 Dec 164.50, gaps included). NASA sunlight to
+14 Dec (no revisions to earlier days), ERA5 to 19 Dec. Physics (η frozen) vs actual: Nov +3.2%;
+1–9 Dec +6.7%; 10–14 Dec +21% (NASA); ERA5 1–19 Dec +17%. Sunlight 11% ABOVE typical, yet output
+4% below the typical forecast. Clear-day best output fell 13.4 (2 Dec) → 12.4 → 11.2 kWh while the
+model's clear day stayed ~12.6. Candidates: dust since the last ≥5 mm rain (20 Nov), winter haze
+the daily satellite grid misses, low-sun shading (noon elevation moves only ~1.3° in Dec, so a slow
+cause unless a shadow edge crosses). Not separable yet. A panel wash would be a clean test but
+must be logged (dated event), since the Nov→Feb pre-registered dust rule assumes natural soiling.
+Daily η fit (55 days to 14 Dec) now 4.8% below bill η. Blind test 54 days: physics MAE 1.2, +6%.
+
 ## Seasons and money (added 2026-12-10, owner's question)
 
 Winter = 15 Oct–14 Mar (`story._in_winter`). `story._typical_seasons` (data.json
