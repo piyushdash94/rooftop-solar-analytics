@@ -447,7 +447,7 @@ def main() -> None:
                      "bills": len(B["monthly"]), "days": f["n_days"], "fit_a": f["fit_a"], "fit_c": f["fit_c"],
                      "may": f["r_may"], "jul": f["jul_pct"].lstrip("−-"), "aug": f["aug_pct"].lstrip("−-"),
                      "white": f["paint_kwh"]},
-        "latest": monthly[-1], "mtd": mtd, "mtd_days": mtd_days, "tests": tests, "check": check, "compare": compare,
+        "latest": monthly[-1], "mtd": mtd, "sky": story.sky_check(), "mtd_days": mtd_days, "tests": tests, "check": check, "compare": compare,
         "coverage": {"bill_from": B["monthly"][0]["start"], "bills": len(monthly),
                      "meter_days": int(meter.import_kwh.notna().sum()),
                      "meter_from": meter.index.min().strftime("%-d %b"), "meter_to": meter.index.max().strftime("%-d %b"),

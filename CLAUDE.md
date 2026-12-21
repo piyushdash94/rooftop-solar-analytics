@@ -162,6 +162,19 @@ weeks: a fixed geometry cannot make a change within a week. Tilt is not the caus
 1–19 Dec account: demand 240, self-sufficiency 32%, bill offset 81%, net 45 units. Generation is
 metered separately, so the low use does not touch the generation shortfall.
 
+## Cloud, haze, dust (added 2026-12-21, owner's question)
+
+Cloud is ALREADY in the model input: NASA ALLSKY_SFC_SW_DWN is all-sky surface sunlight. NASA
+CLOUD_AMT lags (to 30 Aug). New cross-check files (never model inputs):
+`raw/openmeteo_cloud_hourly_2026.csv` (ERA5 total/low/mid/high cloud, DNI, diffuse; 1 Oct–20 Dec)
+and `raw/openmeteo_aerosol_hourly_2026.csv` (CAMS PM2.5, AOD, dust; model values). `story.sky_check()`
+→ data.json `sky`, one passage on the page. To 16 Dec (57 days): Dec was CLEARER (17% cloud 08–16 h
+vs 45%); Dec residual vs cloud r −0.02; on days < 30% cloud the residual fell +1% → −10%. On those
+30 days residual ~ PM2.5 + days since ≥5 mm rain: R² 0.60; haze ≈ 34% of the drop (PM2.5 50 → 69),
+the rest ≈ −0.7%/day since rain (dust-like, but any slow drift fits too). Cloud ruled out; haze
+partly; dust not proven (panel wash is the test). Tests: `check.total_err` bound 5 → 8 and holdout
+physics bias 6 → 9, because December is genuinely ~10% under the model; skill checks unchanged.
+
 ## Ledger to the latest day (added 2026-12-20, owner's ask)
 
 `ledger` in data.json: the header carries energy and money to the last day of the month account

@@ -601,6 +601,53 @@ def _typical_seasons(hist: pd.DataFrame, dd: dict) -> dict:
                       "year_without": _r(sum(m["without"] for m in months), 0)}}
 
 
+def sky_check(start: str = "2026-10-21") -> dict:
+    """Is the daily output gap cloud, haze or something on the panels?
+
+    The model's sunlight (NASA all-sky GHI) already includes cloud. ERA5 cloud cover and CAMS
+    haze (PM2.5, aerosol optical depth; Open-Meteo, model values, not measurements) are averaged
+    over 08-16 h. Residual = metered generation / physics (frozen eta) - 1, on metered days with
+    NASA sunlight. Cloud: does the residual still move with it? Haze and dust: on days under 30%
+    cloud, regress the residual on PM2.5 and on days since rain >= 5 mm. Cross-checks only.
+    """
+    cp, ap = RAW_DIR / "openmeteo_cloud_hourly_2026.csv", RAW_DIR / "openmeteo_aerosol_hourly_2026.csv"
+    if not (cp.exists() and ap.exists()):
+        return {}
+    def day(f):
+        h = pd.read_csv(f, index_col=0, parse_dates=True)
+        h = h[(h.index.hour >= 8) & (h.index.hour <= 16)]
+        return h.groupby(h.index.floor("D")).mean()
+    wd = load_daily()
+    w = effective_irradiation(wd)
+    w.index = w.index.tz_localize(None)
+    rain = wd.PRECTOTCORR.copy()
+    rain.index = rain.index.tz_localize(None)
+    wet = rain[rain >= 5].index
+    gen = pd.read_csv(DATA_DIR / "daily_generation.csv", parse_dates=["date"], index_col="date").generation_kwh
+    d = pd.DataFrame({"gen": gen, "m": w.e_eff * SITE.kwp * ETA_FROZEN}).join(day(cp)[["cloud_cover"]]).join(
+        day(ap)[["pm2_5", "aerosol_optical_depth"]]).loc[start:].dropna()
+    d["res"] = d.gen / d.m - 1
+    d["dsr"] = [(t - wet[wet <= t].max()).days for t in d.index]
+    dec = d.index >= d.index[-1].to_period("M").start_time
+    out = {"n": len(d), "to": d.index[-1].strftime("%-d %B"), "month": d.index[-1].strftime("%B"),
+           "cloud_before": _r(d.cloud_cover[~dec].mean(), 0), "cloud_now": _r(d.cloud_cover[dec].mean(), 0),
+           "r_cloud_now": _r(d.res[dec].corr(d.cloud_cover[dec]), 2)}
+    clear = d[d.cloud_cover < 30]
+    cb, cn = clear[clear.index < d.index[-1].to_period("M").start_time], clear[clear.index >= d.index[-1].to_period("M").start_time]
+    X = np.c_[np.ones(len(clear)), clear.pm2_5, clear.dsr]
+    b, *_ = np.linalg.lstsq(X, clear.res, rcond=None)
+    e = clear.res - X @ b
+    r2 = 1 - (e ** 2).sum() / ((clear.res - clear.res.mean()) ** 2).sum()
+    drop = cn.res.mean() - cb.res.mean()
+    haze = b[1] * (cn.pm2_5.mean() - cb.pm2_5.mean())
+    out.update({"n_clear": len(clear), "clear_before": _r(cb.res.mean() * 100, 0), "clear_now": _r(cn.res.mean() * 100, 0),
+                "pm_before": _r(cb.pm2_5.mean(), 0), "pm_now": _r(cn.pm2_5.mean(), 0),
+                "r_pm": _r(clear.res.corr(clear.pm2_5), 2), "r2_both": _r(r2, 2),
+                "haze_share": _r(haze / drop * 100, 0), "dust_per_day": _r(-b[2] * 100, 1),
+                "last_wet": wet.max().strftime("%-d %B")})
+    return out
+
+
 @lru_cache(maxsize=1)
 def compute() -> dict:
     tariff = Tariff()
